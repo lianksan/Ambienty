@@ -8,6 +8,7 @@
 import SwiftUI
 
 struct ContentView: View {
+    
     private let groups = [
         SoundGroup(title: "Natural", sounds: [
             Sound(name: "Forest", icon: "tree"),
@@ -17,13 +18,12 @@ struct ContentView: View {
             Sound(name: "Waterfall", icon: "water.waves")
         ])
     ]
+    
+    @State private var isThemesListPresented = false
 
     var body: some View {
-
-        SoundSelectionView(groups: groups)
-      
         ZStack {
-            Image("fire")
+            Image("Backgrounds/fire")
                 .resizable()
                 .scaledToFill()
                 .ignoresSafeArea()
@@ -41,7 +41,12 @@ struct ContentView: View {
                         .foregroundStyle(.white)
 
                     Button("All themes") {
-                        // action placeholder
+                        isThemesListPresented = true
+                    }
+                    .sheet(isPresented: $isThemesListPresented) {
+                        SoundSelectionView(groups: groups)
+                            .presentationDetents([.medium, .large])
+                            .presentationDragIndicator(.visible)
                     }
                     .buttonStyle(LiquidGlassButtonStyle())
                 }
