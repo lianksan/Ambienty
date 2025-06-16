@@ -1,17 +1,5 @@
 import SwiftUI
 
-struct Sound: Identifiable, Equatable {
-    let id = UUID()
-    let name: String
-    let icon: String
-}
-
-struct SoundGroup: Identifiable {
-    let id = UUID()
-    let title: String
-    let sounds: [Sound]
-}
-
 struct SoundButton: View {
     let sound: Sound
     let isSelected: Bool
@@ -49,7 +37,8 @@ struct SoundButton: View {
 
 struct SoundSelectionView: View {
     let groups: [SoundGroup]
-    @State private var selectedSound: Sound?
+    @Binding var selectedSound: Sound?
+    var onSelect: (Sound) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -61,6 +50,7 @@ struct SoundSelectionView: View {
                         SoundButton(sound: sound,
                                     isSelected: sound == selectedSound) {
                             selectedSound = sound
+                            onSelect(sound)
                         }
                     }
                 }
@@ -71,13 +61,5 @@ struct SoundSelectionView: View {
 }
 
 #Preview {
-    SoundSelectionView(groups: [
-        SoundGroup(title: "Natural", sounds: [
-            Sound(name: "Forest", icon: "tree"),
-            Sound(name: "Rain", icon: "cloud.rain"),
-            Sound(name: "Sea", icon: "drop"),
-            Sound(name: "Fire", icon: "flame"),
-            Sound(name: "Waterfall", icon: "water.waves")
-        ])
-    ])
+    SoundSelectionView(groups: appSoundGroups, selectedSound: .constant(nil)) { _ in }
 }
