@@ -8,50 +8,53 @@
 import SwiftUI
 
 struct ContentView: View {
-    
-    private let groups = [
-        SoundGroup(title: "Natural", sounds: [
-            Sound(name: "Forest", icon: "tree"),
-            Sound(name: "Rain", icon: "cloud.rain"),
-            Sound(name: "Sea", icon: "drop"),
-            Sound(name: "Fire", icon: "flame"),
-            Sound(name: "Waterfall", icon: "water.waves")
-        ])
-    ]
-    
+
+    @StateObject private var soundPlayer = SoundPlayer(sounds: allSounds)
     @State private var isThemesListPresented = false
 
     var body: some View {
         ZStack {
-            Image("Backgrounds/fire")
-                .resizable()
-                .scaledToFill()
-                .ignoresSafeArea()
+            if let sound = soundPlayer.currentSound {
+                Image(sound.background)
+                    .resizable()
+                    .scaledToFill()
+                    .ignoresSafeArea()
+            }
 
             VStack {
                 Spacer()
 
-                VStack(spacing: 8) {
-                    Image(systemName: "flame.fill")
-                        .font(.system(size: 40))
-                        .foregroundStyle(.white)
+                if let sound = soundPlayer.currentSound {
+                    VStack(spacing: 8) {
+                        Image(systemName: sound.icon + ".fill")
+                            .font(.system(size: 40))
+                            .foregroundStyle(.white)
 
-                    Text("Bonfire")
-                        .font(.title2.weight(.bold))
-                        .foregroundStyle(.white)
+                        Text(sound.name)
+                            .font(.title2.weight(.bold))
+                            .foregroundStyle(.white)
 
-                    Button("All themes") {
-                        isThemesListPresented = true
-                    }
-                    .sheet(isPresented: $isThemesListPresented) {
-                        SoundSelectionView(groups: groups)
+                        Button("All themes") {
+                            isThemesListPresented = true
+                        }
+                        .sheet(isPresented: $isThemesListPresented) {
+                            SoundSelectionView(groups: appSoundGroups,
+                                               selectedSound: Binding(
+                                                get: { soundPlayer.currentSound },
+                                                set: { if let s = $0 { soundPlayer.play(sound: s) } })) { newSound in
+                                soundPlayer.play(sound: newSound)
+                            }
                             .presentationDetents([.medium, .large])
                             .presentationDragIndicator(.visible)
+                        }
+                        .buttonStyle(LiquidGlassButtonStyle())
                     }
-                    .buttonStyle(LiquidGlassButtonStyle())
+                    .padding(.bottom, 30)
                 }
-                .padding(.bottom, 30)
             }
+        }
+        .task {
+            soundPlayer.playRandom()
         }
     }
 }
