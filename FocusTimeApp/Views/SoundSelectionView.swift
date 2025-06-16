@@ -5,32 +5,37 @@ struct SoundButton: View {
     let isSelected: Bool
     var action: () -> Void
 
-    @State private var hovering = false
-
     var body: some View {
         Button(action: action) {
-            HStack {
+            VStack(spacing: 4) {
                 Image(systemName: sound.icon)
+                    .font(.system(size: 24))
                 Text(sound.name)
+                    .font(.system(size: 20, weight: .semibold))
             }
-            .padding(8)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .foregroundStyle(foreground)
+            .padding(.vertical, 24)
+            .padding(.horizontal, 16)
+            .frame(minWidth: 0)
             .background(background)
-            .cornerRadius(8)
+            .cornerRadius(24)
         }
         .buttonStyle(.plain)
-        .onHover { hovering = $0 }
     }
 
-    private var background: some View {
-        Group {
-            if isSelected {
-                Color.accentColor.opacity(0.3)
-            } else if hovering {
-                Color.gray.opacity(0.2)
-            } else {
-                Color.clear
-            }
+    private var background: Color {
+        if isSelected {
+            return .white
+        } else {
+            return Color(red: 34/255, green: 34/255, blue: 34/255)
+        }
+    }
+
+    private var foreground: Color {
+        if isSelected {
+            return Color(red: 24/255, green: 24/255, blue: 24/255)
+        } else {
+            return .white
         }
     }
 }
@@ -40,23 +45,32 @@ struct SoundSelectionView: View {
     @Binding var selectedSound: Sound?
     var onSelect: (Sound) -> Void
 
+    private let columns = [GridItem(.adaptive(minimum: 100), spacing: 8, alignment: .center)]
+
     var body: some View {
-        VStack(alignment: .center, spacing: 16) {
-            ForEach(groups) { group in
-                VStack(alignment: .center, spacing: 8) {
-                    Text(group.title)
-                        .font(.headline)
-                    ForEach(group.sounds) { sound in
-                        SoundButton(sound: sound,
-                                    isSelected: sound == selectedSound) {
-                            selectedSound = sound
-                            onSelect(sound)
+        ScrollView {
+            VStack(spacing: 24) {
+                ForEach(groups) { group in
+                    VStack(spacing: 16) {
+                        Text(group.title)
+                            .font(.system(size: 28, weight: .bold))
+                            .foregroundStyle(.white)
+                        LazyVGrid(columns: columns, alignment: .center, spacing: 8) {
+                            ForEach(group.sounds) { sound in
+                                SoundButton(sound: sound,
+                                            isSelected: sound == selectedSound) {
+                                    selectedSound = sound
+                                    onSelect(sound)
+                                }
+                            }
                         }
                     }
+                    .padding(.horizontal, 20)
                 }
             }
+            .padding(.vertical, 20)
         }
-        .padding()
+        .background(Color(red: 24/255, green: 24/255, blue: 24/255).ignoresSafeArea())
     }
 }
 
