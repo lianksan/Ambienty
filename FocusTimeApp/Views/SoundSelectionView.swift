@@ -41,9 +41,9 @@ struct SoundSelectionView: View {
     var onSelect: (Sound) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .center, spacing: 16) {
             ForEach(groups) { group in
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .center, spacing: 8) {
                     Text(group.title)
                         .font(.headline)
                     ForEach(group.sounds) { sound in

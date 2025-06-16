@@ -7,7 +7,7 @@ struct Sound: Identifiable, Equatable {
     let icon: String
     let background: String
     let fileName: String
-    let group: String
+//    let group: String
 }
 
 struct SoundGroup: Identifiable {

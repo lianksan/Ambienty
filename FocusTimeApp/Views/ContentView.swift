@@ -25,15 +25,18 @@ struct ContentView: View {
                 Spacer()
 
                 if let sound = soundPlayer.currentSound {
-                    VStack(spacing: 8) {
-                        Image(systemName: sound.icon + ".fill")
-                            .font(.system(size: 40))
-                            .foregroundStyle(.white)
-
-                        Text(sound.name)
-                            .font(.title2.weight(.bold))
-                            .foregroundStyle(.white)
-
+                    VStack(spacing: 24) {
+                        VStack(spacing: 4) {
+                            Image(systemName: sound.icon)
+                                .font(.system(size: 36))
+                                .fontWeight(.bold)
+                                .foregroundStyle(.white)
+                            
+                            Text(sound.name)
+                                .font(.system(size: 48))
+                                .fontWeight(.bold)
+                                .foregroundStyle(.white)
+                        }
                         Button("All themes") {
                             isThemesListPresented = true
                         }
@@ -62,12 +65,15 @@ struct ContentView: View {
 struct LiquidGlassButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .padding(.horizontal, 32)
-            .padding(.vertical, 12)
+            .font(.system(size: 20))
+            .fontWeight(.semibold)
+            .foregroundStyle(.white)
+            .padding(.horizontal, 28)
+            .padding(.vertical, 14)
             .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .stroke(Color.white.opacity(0.8), lineWidth: 0.5)
+                RoundedRectangle(cornerRadius: 40, style: .continuous)
+                    .stroke(Color.white.opacity(0.5), lineWidth: 0.5)
             )
             .shadow(color: .black.opacity(0.2), radius: 8, x: 0, y: 4)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
