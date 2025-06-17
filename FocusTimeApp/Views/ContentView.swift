@@ -97,6 +97,7 @@ struct LiquidGlassButtonStyle: ButtonStyle {
             )
             .shadow(color: .black.opacity(0.2), radius: 8, x: 0, y: 4)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .opacity(configuration.isPressed ? 0.8 : 1)
     }
 }
 
@@ -112,6 +113,7 @@ struct CircleGlassButtonStyle: ButtonStyle {
             )
             .shadow(color: .black.opacity(0.2), radius: 8, x: 0, y: 4)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .opacity(configuration.isPressed ? 0.8 : 1)
     }
 }
 
