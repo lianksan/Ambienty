@@ -37,7 +37,7 @@ struct ContentView: View {
                                 .fontWeight(.bold)
                                 .foregroundStyle(.white)
                         }
-                        HStack(spacing: 16) {
+                        HStack(spacing: 8) {
                             Button(action: {
                                 soundPlayer.togglePlayPause()
                             }) {
