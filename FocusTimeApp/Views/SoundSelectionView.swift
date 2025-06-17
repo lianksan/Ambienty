@@ -45,22 +45,24 @@ struct SoundSelectionView: View {
     @Binding var selectedSound: Sound?
     var onSelect: (Sound) -> Void
 
-    private let columns = [GridItem(.adaptive(minimum: 100), spacing: 8, alignment: .center)]
-
     var body: some View {
         ScrollView {
             VStack(spacing: 24) {
                 ForEach(groups) { group in
-                    VStack(spacing: 16) {
+                    VStack(alignment: .leading, spacing: 16) {
                         Text(group.title)
                             .font(.system(size: 28, weight: .bold))
                             .foregroundStyle(.white)
-                        LazyVGrid(columns: columns, alignment: .center, spacing: 8) {
-                            ForEach(group.sounds) { sound in
-                                SoundButton(sound: sound,
-                                            isSelected: sound == selectedSound) {
-                                    selectedSound = sound
-                                    onSelect(sound)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                ForEach(group.sounds) { sound in
+                                    SoundButton(sound: sound,
+                                                isSelected: sound == selectedSound) {
+                                        selectedSound = sound
+                                        onSelect(sound)
+                                    }
                                 }
                             }
                         }
