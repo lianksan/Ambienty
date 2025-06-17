@@ -4,7 +4,6 @@ import SwiftUI
 
 final class SoundPlayer: ObservableObject {
     @Published private(set) var currentSound: Sound?
-    @Published private(set) var isPlaying: Bool = false
     private var audioPlayer: AVAudioPlayer?
     private let sounds: [Sound]
 
@@ -29,20 +28,9 @@ final class SoundPlayer: ObservableObject {
             audioPlayer = try AVAudioPlayer(contentsOf: url)
             audioPlayer?.numberOfLoops = -1
             audioPlayer?.play()
-            isPlaying = true
         } catch {
             print("Failed to play sound: \(error)")
         }
     }
 
-    func togglePlayPause() {
-        guard let player = audioPlayer else { return }
-        if player.isPlaying {
-            player.pause()
-            isPlaying = false
-        } else {
-            player.play()
-            isPlaying = true
-        }
-    }
 }
