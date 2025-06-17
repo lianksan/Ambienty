@@ -39,14 +39,6 @@ struct ContentView: View {
                         }
                         HStack(spacing: 8) {
                             Button(action: {
-                                soundPlayer.togglePlayPause()
-                            }) {
-                                Image(systemName: soundPlayer.isPlaying ? "pause.fill" : "play.fill")
-                                    .font(.system(size: 20, weight: .semibold))
-                            }
-                            .buttonStyle(CircleGlassButtonStyle())
-
-                            Button(action: {
                                 isThemesListPresented = true
                             }) {
                                 Label("All sounds", systemImage: "music.note.list")
