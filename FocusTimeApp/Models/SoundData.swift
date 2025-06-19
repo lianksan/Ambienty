@@ -19,7 +19,7 @@ let appSoundGroups: [SoundGroup] = [
         Sound(name: "Train", icon: "train.side.front.car", background: "Backgrounds/waterfall", fileName: "train.flac"),
         Sound(name: "Coffee", icon: "cup.and.saucer.fill", background: "Backgrounds/fire", fileName: "coffee.wav"),
         Sound(name: "Library", icon: "books.vertical.fill", background: "Backgrounds/forest", fileName: "library.mp3"),
-        Sound(name: "Office", icon: "desktopcomputer", background: "Backgrounds/rain", fileName: "keyboard.aiff")
+        Sound(name: "Office", icon: "desktopcomputer", background: "office.gif", fileName: "keyboard.aiff")
         ]),
     SoundGroup(title: "Melodies", sounds: [
         Sound(name: "One", icon: "music.quarternote.3", background: "Backgrounds/waterfall", fileName: "melody_1.wav"),

@@ -7,7 +7,7 @@ struct SoundButton: View {
 
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 8) {
+            VStack(spacing: 4) {
                 Image(systemName: sound.icon)
                     .font(.system(size: 24))
                     .frame(width: 36, height: 36)
@@ -15,10 +15,14 @@ struct SoundButton: View {
                     .font(.system(size: 20, weight: .semibold))
             }
             .foregroundStyle(foreground)
-            .padding(.horizontal, 24)
-            .padding(.vertical, 24)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 19)
             .background(background)
             .cornerRadius(24)
+            .overlay(
+                RoundedRectangle(cornerRadius: 24)
+                    .stroke(Color.white.opacity(isSelected ? 0 : 0.08), lineWidth: 1)
+            )
         }
     }
 
@@ -26,7 +30,7 @@ struct SoundButton: View {
         if isSelected {
             return .white
         } else {
-            return Color(red: 34/255, green: 34/255, blue: 34/255)
+            return .clear
         }
     }
 
@@ -48,13 +52,16 @@ struct SoundSelectionView: View {
         ZStack {
             Color(red: 24/255, green: 24/255, blue: 24/255).ignoresSafeArea()
             ScrollView(.vertical, showsIndicators: false) {
-                VStack(spacing: 32) {
+                VStack(spacing: 24) {
+                    Color.clear
+                        .frame(width: 12, height: 02)
                     ForEach(groups) { group in
-                        VStack(spacing: 16) {
+                        VStack(spacing: 12) {
                             Text(group.title)
-                                .padding(.horizontal, 24)
+                                .padding(.horizontal, 22)
                                 .font(.system(size: 28, weight: .bold))
                                 .foregroundStyle(.white)
+                                .opacity(0.5)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             ScrollView(.horizontal, showsIndicators: false) {
                                 HStack(spacing: 8) {
@@ -70,6 +77,7 @@ struct SoundSelectionView: View {
                                     Color.clear
                                         .frame(width: 12, height: 12)
                                 }
+                                .padding(.vertical, 2)
                             }
                         }
                     }

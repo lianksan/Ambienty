@@ -20,7 +20,7 @@ struct ContentView: View {
                     .scaledToFill()
                     .ignoresSafeArea()
             }
-
+            
             VStack {
                 Spacer()
 
@@ -41,7 +41,7 @@ struct ContentView: View {
                             Button(action: {
                                 isThemesListPresented = true
                             }) {
-                                Label("All sounds", systemImage: "music.note.list")
+                                Label("All Sounds", systemImage: "music.note.list")
                             }
                             .sheet(isPresented: $isThemesListPresented) {
                                 SoundSelectionView(groups: appSoundGroups,
@@ -50,7 +50,7 @@ struct ContentView: View {
                                                     set: { if let s = $0 { soundPlayer.play(sound: s) } })) { newSound in
                                         soundPlayer.play(sound: newSound)
                                 }
-                                .presentationDetents([.medium, .large])
+                                .presentationDetents([.large])
                                 .presentationDragIndicator(.visible)
                             }
                             .buttonStyle(LiquidGlassButtonStyle())
