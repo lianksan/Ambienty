@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import AVKit
 
 struct ContentView: View {
 
@@ -15,10 +16,15 @@ struct ContentView: View {
     var body: some View {
         ZStack {
             if let sound = soundPlayer.currentSound {
-                Image(sound.background)
-                    .resizable()
-                    .scaledToFill()
-                    .ignoresSafeArea()
+                if sound.background.lowercased().hasSuffix(".mp4") {
+                    LoopingVideoPlayer(fileName: sound.background)
+                        .ignoresSafeArea()
+                } else {
+                    Image(sound.background)
+                        .resizable()
+                        .scaledToFill()
+                        .ignoresSafeArea()
+                }
             }
             
             VStack {
@@ -63,6 +69,30 @@ struct ContentView: View {
         .task {
             soundPlayer.playRandom()
         }
+    }
+}
+
+struct LoopingVideoPlayer: View {
+    let fileName: String
+    @State private var player: AVQueuePlayer?
+
+    var body: some View {
+        VideoPlayer(player: player)
+            .onAppear {
+                if player == nil {
+                    guard let url = Bundle.main.url(forResource: fileName, withExtension: nil) else { return }
+                    let item = AVPlayerItem(url: url)
+                    let queuePlayer = AVQueuePlayer()
+                    _ = AVPlayerLooper(player: queuePlayer, templateItem: item)
+                    queuePlayer.play()
+                    player = queuePlayer
+                } else {
+                    player?.play()
+                }
+            }
+            .onDisappear {
+                player?.pause()
+            }
     }
 }
 
