@@ -18,6 +18,7 @@ struct ContentView: View {
             if let sound = soundPlayer.currentSound {
                 if sound.background.lowercased().hasSuffix(".mp4") {
                     LoopingVideoPlayer(fileName: sound.background)
+                        .scaledToFill()
                         .ignoresSafeArea()
                 } else {
                     Image(sound.background)
@@ -74,25 +75,38 @@ struct ContentView: View {
 
 struct LoopingVideoPlayer: View {
     let fileName: String
+
     @State private var player: AVQueuePlayer?
+    @State private var looper: AVPlayerLooper?
 
     var body: some View {
         VideoPlayer(player: player)
             .onAppear {
-                if player == nil {
-                    guard let url = Bundle.main.url(forResource: fileName, withExtension: nil) else { return }
-                    let item = AVPlayerItem(url: url)
-                    let queuePlayer = AVQueuePlayer()
-                    _ = AVPlayerLooper(player: queuePlayer, templateItem: item)
-                    queuePlayer.play()
-                    player = queuePlayer
-                } else {
-                    player?.play()
-                }
+                setupPlayer()
+            }
+            .onChange(of: fileName) { _ in
+                setupPlayer()
             }
             .onDisappear {
                 player?.pause()
             }
+            .ignoresSafeArea()
+    }
+
+    private func setupPlayer() {
+        guard let url = Bundle.main.url(forResource: fileName, withExtension: nil) else {
+            print("❌ Не найден файл: \(fileName)")
+            return
+        }
+
+        let item = AVPlayerItem(url: url)
+        let queuePlayer = AVQueuePlayer()
+        let newLooper = AVPlayerLooper(player: queuePlayer, templateItem: item)
+
+        self.player = queuePlayer
+        self.looper = newLooper
+
+        queuePlayer.play()
     }
 }
 
