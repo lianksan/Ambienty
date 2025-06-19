@@ -7,20 +7,19 @@ struct SoundButton: View {
 
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 4) {
+            VStack(spacing: 8) {
                 Image(systemName: sound.icon)
                     .font(.system(size: 24))
+                    .frame(width: 36, height: 36)
                 Text(sound.name)
                     .font(.system(size: 20, weight: .semibold))
             }
             .foregroundStyle(foreground)
+            .padding(.horizontal, 24)
             .padding(.vertical, 24)
-            .padding(.horizontal, 16)
-            .frame(minWidth: 0)
             .background(background)
             .cornerRadius(24)
         }
-        .buttonStyle(.plain)
     }
 
     private var background: Color {
@@ -46,33 +45,38 @@ struct SoundSelectionView: View {
     var onSelect: (Sound) -> Void
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 24) {
-                ForEach(groups) { group in
-                    VStack(alignment: .leading, spacing: 16) {
-                        Text(group.title)
-                            .font(.system(size: 28, weight: .bold))
-                            .foregroundStyle(.white)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 8) {
-                                ForEach(group.sounds) { sound in
-                                    SoundButton(sound: sound,
-                                                isSelected: sound == selectedSound) {
-                                        selectedSound = sound
-                                        onSelect(sound)
+        ZStack {
+            Color(red: 24/255, green: 24/255, blue: 24/255).ignoresSafeArea()
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(spacing: 32) {
+                    ForEach(groups) { group in
+                        VStack(spacing: 16) {
+                            Text(group.title)
+                                .padding(.horizontal, 24)
+                                .font(.system(size: 28, weight: .bold))
+                                .foregroundStyle(.white)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(spacing: 8) {
+                                    Color.clear
+                                        .frame(width: 12, height: 12)
+                                    ForEach(group.sounds) { sound in
+                                        SoundButton(sound: sound,
+                                                    isSelected: sound == selectedSound) {
+                                            selectedSound = sound
+                                            onSelect(sound)
+                                        }
                                     }
+                                    Color.clear
+                                        .frame(width: 12, height: 12)
                                 }
                             }
                         }
                     }
-                    .padding(.horizontal, 20)
+                    Spacer()
                 }
             }
-            .padding(.vertical, 20)
         }
-        .background(Color(red: 24/255, green: 24/255, blue: 24/255).ignoresSafeArea())
     }
 }
 

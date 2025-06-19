@@ -54,14 +54,6 @@ struct ContentView: View {
                                 .presentationDragIndicator(.visible)
                             }
                             .buttonStyle(LiquidGlassButtonStyle())
-
-                            Button(action: {
-                                soundPlayer.playRandom()
-                            }) {
-                                Image(systemName: "dice.fill")
-                                    .font(.system(size: 20, weight: .semibold))
-                            }
-                            .buttonStyle(CircleGlassButtonStyle())
                         }
                     }
                     .padding(.bottom, 30)
