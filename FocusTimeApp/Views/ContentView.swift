@@ -94,7 +94,11 @@ struct LoopingVideoPlayer: View {
     }
 
     private func setupPlayer() {
-        guard let url = Bundle.main.url(forResource: fileName, withExtension: nil) else {
+        var resourceURL = Bundle.main.url(forResource: fileName, withExtension: nil)
+        if resourceURL == nil {
+            resourceURL = Bundle.main.url(forResource: fileName, withExtension: nil, subdirectory: "Backgrounds")
+        }
+        guard let url = resourceURL else {
             print("❌ Не найден файл: \(fileName)")
             return
         }
