@@ -6,6 +6,8 @@
 //
 
 import SwiftUI
+import AVKit
+import UIKit
 
 struct ContentView: View {
 
@@ -15,9 +17,8 @@ struct ContentView: View {
     var body: some View {
         ZStack {
             if let sound = soundPlayer.currentSound {
-                Image(sound.background)
-                    .resizable()
-                    .scaledToFill()
+                BackgroundView(fileName: sound.background)
+                    .id(sound.background)
                     .ignoresSafeArea()
             }
             
@@ -63,6 +64,79 @@ struct ContentView: View {
         .task {
             soundPlayer.playRandom()
         }
+    }
+}
+
+struct BackgroundView: View {
+    let fileName: String
+
+    var body: some View {
+        Group {
+            if let url = videoURL {
+                LoopingVideoPlayer(url: url)
+                    .id(url)
+            } else if let image = image {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+            }
+        }
+    }
+
+    private var videoURL: URL? {
+        guard fileName.lowercased().hasSuffix(".mp4") else { return nil }
+        let base = (fileName as NSString).deletingPathExtension
+        let ext = (fileName as NSString).pathExtension
+        if let url = Bundle.main.url(forResource: base, withExtension: ext, subdirectory: "Backgrounds") {
+            return url
+        }
+        if let url = Bundle.main.url(forResource: base, withExtension: ext) {
+            return url
+        }
+        return Bundle.main.url(forResource: "Backgrounds/" + base, withExtension: ext)
+    }
+
+    private var image: UIImage? {
+        guard !fileName.lowercased().hasSuffix(".mp4") else { return nil }
+        let base = (fileName as NSString).deletingPathExtension
+        let ext = (fileName as NSString).pathExtension
+        if let path = Bundle.main.path(forResource: base, ofType: ext, inDirectory: "Backgrounds") {
+            return UIImage(contentsOfFile: path)
+        }
+        if let path = Bundle.main.path(forResource: base, ofType: ext) {
+            return UIImage(contentsOfFile: path)
+        }
+        if let path = Bundle.main.path(forResource: "Backgrounds/" + base, ofType: ext) {
+            return UIImage(contentsOfFile: path)
+        }
+        if let image = UIImage(named: fileName) { return image }
+        return nil
+    }
+}
+
+struct LoopingVideoPlayer: View {
+    let url: URL
+    @State private var player: AVQueuePlayer?
+    @State private var looper: AVPlayerLooper?
+
+    var body: some View {
+        VideoPlayer(player: player)
+            .onAppear {
+                if player == nil {
+                    let item = AVPlayerItem(url: url)
+                    let queue = AVQueuePlayer(playerItem: item)
+                    looper = AVPlayerLooper(player: queue, templateItem: item)
+                    player = queue
+                    queue.play()
+                }
+            }
+            .onDisappear {
+                player?.pause()
+                player = nil
+                looper = nil
+            }
+            .disabled(true)
+            .scaledToFill()
     }
 }
 
