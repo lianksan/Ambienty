@@ -85,7 +85,13 @@ struct BackgroundView: View {
         guard fileName.lowercased().hasSuffix(".mp4") else { return nil }
         let base = (fileName as NSString).deletingPathExtension
         let ext = (fileName as NSString).pathExtension
-        return Bundle.main.url(forResource: base, withExtension: ext, subdirectory: "Backgrounds")
+        if let url = Bundle.main.url(forResource: base, withExtension: ext, subdirectory: "Backgrounds") {
+            return url
+        }
+        if let url = Bundle.main.url(forResource: base, withExtension: ext) {
+            return url
+        }
+        return Bundle.main.url(forResource: "Backgrounds/" + base, withExtension: ext)
     }
 
     private var image: UIImage? {
@@ -93,6 +99,12 @@ struct BackgroundView: View {
         let base = (fileName as NSString).deletingPathExtension
         let ext = (fileName as NSString).pathExtension
         if let path = Bundle.main.path(forResource: base, ofType: ext, inDirectory: "Backgrounds") {
+            return UIImage(contentsOfFile: path)
+        }
+        if let path = Bundle.main.path(forResource: base, ofType: ext) {
+            return UIImage(contentsOfFile: path)
+        }
+        if let path = Bundle.main.path(forResource: "Backgrounds/" + base, ofType: ext) {
             return UIImage(contentsOfFile: path)
         }
         if let image = UIImage(named: fileName) { return image }
@@ -115,6 +127,11 @@ struct LoopingVideoPlayer: View {
                     player = queue
                     queue.play()
                 }
+            }
+            .onDisappear {
+                player?.pause()
+                player = nil
+                looper = nil
             }
             .disabled(true)
             .scaledToFill()
