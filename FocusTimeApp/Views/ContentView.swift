@@ -83,14 +83,19 @@ struct BackgroundView: View {
 
     private var videoURL: URL? {
         guard fileName.lowercased().hasSuffix(".mp4") else { return nil }
-        return Bundle.main.url(forResource: fileName, withExtension: nil, subdirectory: "Backgrounds")
+        let base = (fileName as NSString).deletingPathExtension
+        let ext = (fileName as NSString).pathExtension
+        return Bundle.main.url(forResource: base, withExtension: ext, subdirectory: "Backgrounds")
     }
 
     private var image: UIImage? {
         guard !fileName.lowercased().hasSuffix(".mp4") else { return nil }
-        if let path = Bundle.main.path(forResource: fileName, ofType: nil, inDirectory: "Backgrounds") {
+        let base = (fileName as NSString).deletingPathExtension
+        let ext = (fileName as NSString).pathExtension
+        if let path = Bundle.main.path(forResource: base, ofType: ext, inDirectory: "Backgrounds") {
             return UIImage(contentsOfFile: path)
         }
+        if let image = UIImage(named: fileName) { return image }
         return nil
     }
 }
