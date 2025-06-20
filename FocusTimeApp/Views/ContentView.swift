@@ -18,6 +18,7 @@ struct ContentView: View {
         ZStack {
             if let sound = soundPlayer.currentSound {
                 BackgroundView(fileName: sound.background)
+                    .id(sound.background)
                     .ignoresSafeArea()
             }
             
@@ -73,6 +74,7 @@ struct BackgroundView: View {
         Group {
             if let url = videoURL {
                 LoopingVideoPlayer(url: url)
+                    .id(url)
             } else if let image = image {
                 Image(uiImage: image)
                     .resizable()
