@@ -13,6 +13,7 @@ struct ContentView: View {
 
     @StateObject private var soundPlayer = SoundPlayer(sounds: allSounds)
     @State private var isThemesListPresented = false
+    @State private var diceRotation = 0.0
 
     var body: some View {
         ZStack {
@@ -55,6 +56,18 @@ struct ContentView: View {
                                 .presentationDragIndicator(.visible)
                             }
                             .buttonStyle(LiquidGlassButtonStyle())
+
+                            Button(action: {
+                                withAnimation(.easeInOut(duration: 0.6)) {
+                                    diceRotation += 360
+                                }
+                                soundPlayer.playRandom()
+                            }) {
+                                Image(systemName: "die.face.5.fill")
+                                    .font(.system(size: 24, weight: .bold))
+                                    .rotationEffect(.degrees(diceRotation))
+                            }
+                            .buttonStyle(CircleGlassButtonStyle())
                         }
                     }
                     .padding(.bottom, 30)
