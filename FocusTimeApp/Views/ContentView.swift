@@ -30,20 +30,19 @@ struct ContentView: View {
                     VStack(spacing: 24) {
                         VStack(spacing: 4) {
                             Image(systemName: sound.icon)
-                                .font(.system(size: 36))
-                                .fontWeight(.bold)
-                                .foregroundStyle(.white)
-                            
                             Text(sound.name)
-                                .font(.system(size: 48))
-                                .fontWeight(.bold)
-                                .foregroundStyle(.white)
                         }
-                        HStack(spacing: 8) {
+                        .font(.system(size: 40))
+                        .fontWeight(.bold)
+                        .foregroundStyle(.white)
+                        HStack(spacing: 10) {
                             Button(action: {
                                 isThemesListPresented = true
                             }) {
-                                Label("All Sounds", systemImage: "music.note.list")
+                                HStack(spacing: 6) {
+                                    Image(systemName: "music.note.list")
+                                    Text("All sounds")
+                                }
                             }
                             .sheet(isPresented: $isThemesListPresented) {
                                 SoundSelectionView(groups: appSoundGroups,
@@ -52,10 +51,10 @@ struct ContentView: View {
                                                     set: { if let s = $0 { soundPlayer.play(sound: s) } })) { newSound in
                                         soundPlayer.play(sound: newSound)
                                 }
-                                .presentationDetents([.large])
+                                                    .presentationDetents([.medium, .large])
                                 .presentationDragIndicator(.visible)
                             }
-                            .buttonStyle(LiquidGlassButtonStyle())
+                            .buttonStyle(PrimaryButtonStyle(horPadding: 24))
 
                             Button(action: {
                                 withAnimation(.easeInOut(duration: 0.6)) {
@@ -64,13 +63,12 @@ struct ContentView: View {
                                 soundPlayer.playRandom()
                             }) {
                                 Image(systemName: "die.face.5.fill")
-                                    .font(.system(size: 24, weight: .bold))
                                     .rotationEffect(.degrees(diceRotation))
                             }
-                            .buttonStyle(CircleGlassButtonStyle())
+                            .buttonStyle(PrimaryButtonStyle(horPadding: 0))
                         }
                     }
-                    .padding(.bottom, 30)
+                    .padding(.bottom, 40)
                 }
             }
         }
@@ -79,6 +77,28 @@ struct ContentView: View {
         }
     }
 }
+
+struct PrimaryButtonStyle: ButtonStyle {
+    let horPadding: Int
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 20, weight: .semibold))
+            .foregroundStyle(.white)
+            .frame(minWidth: 52, minHeight: 52)
+            .padding(.horizontal, CGFloat(horPadding))
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 40, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 40, style: .continuous)
+                    .stroke(Color.white.opacity(0.5), lineWidth: 0.5)
+            )
+            .shadow(color: .black.opacity(0.2), radius: 8, x: 0, y: 4)
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .opacity(configuration.isPressed ? 0.8 : 1)
+    }
+}
+
+
+// BACKGROUND
 
 struct BackgroundView: View {
     let fileName: String
@@ -150,41 +170,6 @@ struct LoopingVideoPlayer: View {
             }
             .disabled(true)
             .scaledToFill()
-    }
-}
-
-struct LiquidGlassButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 20))
-            .fontWeight(.semibold)
-            .foregroundStyle(.white)
-            .padding(.horizontal, 28)
-            .padding(.vertical, 14)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 40, style: .continuous)
-                    .stroke(Color.white.opacity(0.5), lineWidth: 0.5)
-            )
-            .shadow(color: .black.opacity(0.2), radius: 8, x: 0, y: 4)
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .opacity(configuration.isPressed ? 0.8 : 1)
-    }
-}
-
-struct CircleGlassButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .foregroundStyle(.white)
-            .frame(width: 56, height: 56)
-            .background(.ultraThinMaterial, in: Circle())
-            .overlay(
-                Circle()
-                    .stroke(Color.white.opacity(0.5), lineWidth: 0.5)
-            )
-            .shadow(color: .black.opacity(0.2), radius: 8, x: 0, y: 4)
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .opacity(configuration.isPressed ? 0.8 : 1)
     }
 }
 

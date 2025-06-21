@@ -15,22 +15,14 @@ struct SoundButton: View {
                     .font(.system(size: 20, weight: .semibold))
             }
             .foregroundStyle(foreground)
-            .padding(.horizontal, 20)
-            .padding(.vertical, 19)
-            .background(background)
-            .cornerRadius(24)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 16)
+            .background(isSelected ? Color.white : Color.clear)
+            .cornerRadius(20)
             .overlay(
-                RoundedRectangle(cornerRadius: 24)
+                RoundedRectangle(cornerRadius: 20)
                     .stroke(Color.white.opacity(isSelected ? 0 : 0.08), lineWidth: 1)
             )
-        }
-    }
-
-    private var background: Color {
-        if isSelected {
-            return .white
-        } else {
-            return .clear
         }
     }
 
@@ -52,14 +44,14 @@ struct SoundSelectionView: View {
         ZStack {
             Color(red: 24/255, green: 24/255, blue: 24/255).ignoresSafeArea()
             ScrollView(.vertical, showsIndicators: false) {
-                VStack(spacing: 24) {
+                VStack(spacing: 20) {
                     Color.clear
-                        .frame(width: 12, height: 02)
+                        .frame(width: 20, height: 20)
                     ForEach(groups) { group in
-                        VStack(spacing: 12) {
+                        VStack(spacing: 8) {
                             Text(group.title)
                                 .padding(.horizontal, 22)
-                                .font(.system(size: 28, weight: .bold))
+                                .font(.system(size: 22, weight: .bold))
                                 .foregroundStyle(.white)
                                 .opacity(0.5)
                                 .frame(maxWidth: .infinity, alignment: .leading)
