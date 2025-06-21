@@ -18,7 +18,7 @@ struct ContentView: View {
     var body: some View {
         ZStack {
             if let sound = soundPlayer.currentSound {
-                BackgroundView(fileName: sound.background)
+                BackgroundView(fileName: sound.background, isPaused: $soundPlayer.isPaused)
                     .id(sound.background)
                     .ignoresSafeArea()
             }
@@ -40,6 +40,14 @@ struct ContentView: View {
                                 .foregroundStyle(.white)
                         }
                         HStack(spacing: 8) {
+                            Button(action: {
+                                soundPlayer.togglePause()
+                            }) {
+                                Image(systemName: "pause.fill")
+                                    .font(.system(size: 24, weight: .bold))
+                            }
+                            .buttonStyle(soundPlayer.isPaused ? ActiveCircleButtonStyle() : CircleGlassButtonStyle())
+
                             Button(action: {
                                 isThemesListPresented = true
                             }) {
@@ -82,11 +90,12 @@ struct ContentView: View {
 
 struct BackgroundView: View {
     let fileName: String
+    @Binding var isPaused: Bool
 
     var body: some View {
         Group {
             if let url = videoURL {
-                LoopingVideoPlayer(url: url)
+                LoopingVideoPlayer(url: url, isPaused: $isPaused)
                     .id(url)
             } else if let image = image {
                 Image(uiImage: image)
@@ -129,6 +138,7 @@ struct BackgroundView: View {
 
 struct LoopingVideoPlayer: View {
     let url: URL
+    @Binding var isPaused: Bool
     @State private var player: AVQueuePlayer?
     @State private var looper: AVPlayerLooper?
 
@@ -140,7 +150,18 @@ struct LoopingVideoPlayer: View {
                     let queue = AVQueuePlayer(playerItem: item)
                     looper = AVPlayerLooper(player: queue, templateItem: item)
                     player = queue
-                    queue.play()
+                    if isPaused {
+                        queue.pause()
+                    } else {
+                        queue.play()
+                    }
+                }
+            }
+            .onChange(of: isPaused) { paused in
+                if paused {
+                    player?.pause()
+                } else {
+                    player?.play()
                 }
             }
             .onDisappear {
@@ -182,6 +203,18 @@ struct CircleGlassButtonStyle: ButtonStyle {
                 Circle()
                     .stroke(Color.white.opacity(0.5), lineWidth: 0.5)
             )
+            .shadow(color: .black.opacity(0.2), radius: 8, x: 0, y: 4)
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .opacity(configuration.isPressed ? 0.8 : 1)
+    }
+}
+
+struct ActiveCircleButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(.black)
+            .frame(width: 56, height: 56)
+            .background(Color.orange, in: Circle())
             .shadow(color: .black.opacity(0.2), radius: 8, x: 0, y: 4)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .opacity(configuration.isPressed ? 0.8 : 1)
