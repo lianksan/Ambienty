@@ -8,9 +8,16 @@ struct SoundButton: View {
     var body: some View {
         Button(action: action) {
             VStack(spacing: 4) {
-                Image(systemName: sound.icon)
-                    .font(.system(size: 24))
-                    .frame(width: 36, height: 36)
+                if let icon = sound.icon {
+                    Image(systemName: icon)
+                        .font(.system(size: 24))
+                        .frame(width: 36, height: 36)
+                } else if let color = sound.circleColor {
+                    Circle()
+                        .fill(color)
+                        .frame(width: 24, height: 24)
+                        .frame(width: 36, height: 36)
+                }
                 Text(sound.name)
                     .font(.system(size: 20, weight: .semibold))
             }

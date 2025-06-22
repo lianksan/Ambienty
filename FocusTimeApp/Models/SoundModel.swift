@@ -4,9 +4,10 @@ import SwiftUI
 struct Sound: Identifiable, Equatable {
     let id = UUID()
     let name: String
-    let icon: String
+    let icon: String?
     let background: String
     let fileName: String
+    let circleColor: Color?
 }
 
 struct SoundGroup: Identifiable {
