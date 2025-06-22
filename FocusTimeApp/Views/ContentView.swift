@@ -74,7 +74,7 @@ struct ContentView: View {
                                                     .presentationDetents([.medium, .large])
                                 .presentationDragIndicator(.visible)
                             }
-                            .buttonStyle(PrimaryButtonStyle(horPadding: 24))
+                            .buttonStyle(TogglePrimaryButtonStyle(horPadding: 24, isOn: false))
 
                             Button(action: {
                                 withAnimation(.easeInOut(duration: 0.6)) {
@@ -85,7 +85,7 @@ struct ContentView: View {
                                 Image(systemName: "die.face.5.fill")
                                     .rotationEffect(.degrees(diceRotation))
                             }
-                            .buttonStyle(PrimaryButtonStyle(horPadding: 0))
+                            .buttonStyle(TogglePrimaryButtonStyle(horPadding: 0, isOn: false))
                         }
                     }
                     .padding(.bottom, 40)
@@ -98,25 +98,6 @@ struct ContentView: View {
     }
 }
 
-struct PrimaryButtonStyle: ButtonStyle {
-    let horPadding: Int
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 20, weight: .semibold))
-            .foregroundStyle(.white)
-            .frame(minWidth: 52, minHeight: 52)
-            .padding(.horizontal, CGFloat(horPadding))
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 40, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 40, style: .continuous)
-                    .stroke(Color.white.opacity(0.5), lineWidth: 0.5)
-            )
-            .shadow(color: .black.opacity(0.2), radius: 8, x: 0, y: 4)
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .opacity(configuration.isPressed ? 0.8 : 1)
-    }
-}
-
 struct TogglePrimaryButtonStyle: ButtonStyle {
     let horPadding: Int
     var isOn: Bool
@@ -126,7 +107,9 @@ struct TogglePrimaryButtonStyle: ButtonStyle {
             .foregroundStyle(isOn ? .black : .white)
             .frame(minWidth: 52, minHeight: 52)
             .padding(.horizontal, CGFloat(horPadding))
-            .background(isOn ? Color.orange : .ultraThinMaterial, in: RoundedRectangle(cornerRadius: 40, style: .continuous))
+            .background(isOn ? .ultraThickMaterial : .ultraThinMaterial, in: RoundedRectangle(
+                cornerRadius: 40,
+                style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 40, style: .continuous)
                     .stroke(Color.white.opacity(0.5), lineWidth: 0.5)
