@@ -40,4 +40,12 @@ final class SoundPlayer: ObservableObject {
         }
     }
 
+    func pause() {
+        audioPlayer?.pause()
+    }
+
+    func resume() {
+        audioPlayer?.play()
+    }
+
 }

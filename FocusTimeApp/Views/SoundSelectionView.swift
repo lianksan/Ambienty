@@ -7,37 +7,23 @@ struct SoundButton: View {
 
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 4) {
+            HStack(spacing: 8) {
                 if let icon = sound.icon {
                     Image(systemName: icon)
-                        .font(.system(size: 24))
-                        .frame(width: 36, height: 36)
                 } else if let color = sound.circleColor {
                     Circle()
+                        .stroke(Color.black.opacity(isSelected ? 0.1 : 0.0), lineWidth: 3)
                         .fill(color)
-                        .frame(width: 24, height: 24)
-                        .frame(width: 36, height: 36)
+                        .frame(width: 12, height: 12)
                 }
                 Text(sound.name)
-                    .font(.system(size: 20, weight: .semibold))
             }
-            .foregroundStyle(foreground)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 16)
-            .background(isSelected ? Color.white : Color.clear)
-            .cornerRadius(20)
-            .overlay(
-                RoundedRectangle(cornerRadius: 20)
-                    .stroke(Color.white.opacity(isSelected ? 0 : 0.08), lineWidth: 1)
-            )
-        }
-    }
-
-    private var foreground: Color {
-        if isSelected {
-            return Color(red: 24/255, green: 24/255, blue: 24/255)
-        } else {
-            return .white
+            .font(.system(size: 20, weight: .semibold))
+            .foregroundStyle(isSelected ? .black : .white)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 14)
+            .background(isSelected ? Color.white : Color.white.opacity(0.05))
+            .cornerRadius(40)
         }
     }
 }
@@ -49,18 +35,17 @@ struct SoundSelectionView: View {
 
     var body: some View {
         ZStack {
-            Color(red: 24/255, green: 24/255, blue: 24/255).ignoresSafeArea()
+            Color(red: 21/255, green: 21/255, blue: 21/255).ignoresSafeArea()
             ScrollView(.vertical, showsIndicators: false) {
-                VStack(spacing: 20) {
+                VStack(spacing: 24) {
                     Color.clear
                         .frame(width: 20, height: 20)
                     ForEach(groups) { group in
                         VStack(spacing: 8) {
                             Text(group.title)
                                 .padding(.horizontal, 22)
-                                .font(.system(size: 22, weight: .bold))
+                                .font(.system(size: 28, weight: .bold))
                                 .foregroundStyle(.white)
-                                .opacity(0.5)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             ScrollView(.horizontal, showsIndicators: false) {
                                 HStack(spacing: 8) {

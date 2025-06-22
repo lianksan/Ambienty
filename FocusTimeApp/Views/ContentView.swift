@@ -14,11 +14,12 @@ struct ContentView: View {
     @StateObject private var soundPlayer = SoundPlayer(sounds: allSounds)
     @State private var isThemesListPresented = false
     @State private var diceRotation = 0.0
+    @State private var isPaused = false
 
     var body: some View {
         ZStack {
             if let sound = soundPlayer.currentSound {
-                BackgroundView(fileName: sound.background)
+                BackgroundView(fileName: sound.background, isPaused: $isPaused)
                     .id(sound.background)
                     .ignoresSafeArea()
             }
@@ -44,6 +45,18 @@ struct ContentView: View {
                         
                         HStack(spacing: 10) {
                             Button(action: {
+                                isPaused.toggle()
+                                if isPaused {
+                                    soundPlayer.pause()
+                                } else {
+                                    soundPlayer.resume()
+                                }
+                            }) {
+                                Image(systemName: "speaker.slash.fill")
+                            }
+                            .buttonStyle(TogglePrimaryButtonStyle(horPadding: 0, isOn: isPaused))
+
+                            Button(action: {
                                 isThemesListPresented = true
                             }) {
                                 HStack(spacing: 6) {
@@ -61,7 +74,7 @@ struct ContentView: View {
                                                     .presentationDetents([.medium, .large])
                                 .presentationDragIndicator(.visible)
                             }
-                            .buttonStyle(PrimaryButtonStyle(horPadding: 24))
+                            .buttonStyle(TogglePrimaryButtonStyle(horPadding: 24, isOn: false))
 
                             Button(action: {
                                 withAnimation(.easeInOut(duration: 0.6)) {
@@ -72,7 +85,7 @@ struct ContentView: View {
                                 Image(systemName: "die.face.5.fill")
                                     .rotationEffect(.degrees(diceRotation))
                             }
-                            .buttonStyle(PrimaryButtonStyle(horPadding: 0))
+                            .buttonStyle(TogglePrimaryButtonStyle(horPadding: 0, isOn: false))
                         }
                     }
                     .padding(.bottom, 40)
@@ -85,15 +98,18 @@ struct ContentView: View {
     }
 }
 
-struct PrimaryButtonStyle: ButtonStyle {
+struct TogglePrimaryButtonStyle: ButtonStyle {
     let horPadding: Int
+    var isOn: Bool
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 20, weight: .semibold))
-            .foregroundStyle(.white)
+            .foregroundStyle(isOn ? .black : .white)
             .frame(minWidth: 52, minHeight: 52)
             .padding(.horizontal, CGFloat(horPadding))
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 40, style: .continuous))
+            .background(isOn ? .ultraThickMaterial : .ultraThinMaterial, in: RoundedRectangle(
+                cornerRadius: 40,
+                style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 40, style: .continuous)
                     .stroke(Color.white.opacity(0.5), lineWidth: 0.5)
@@ -109,11 +125,12 @@ struct PrimaryButtonStyle: ButtonStyle {
 
 struct BackgroundView: View {
     let fileName: String
+    @Binding var isPaused: Bool
 
     var body: some View {
         Group {
             if let url = videoURL {
-                LoopingVideoPlayer(url: url)
+                LoopingVideoPlayer(url: url, isPaused: $isPaused)
                     .id(url)
             } else if let image = image {
                 Image(uiImage: image)
@@ -121,6 +138,7 @@ struct BackgroundView: View {
                     .scaledToFill()
             }
         }
+        .saturation(isPaused ? 0 : 1)
     }
 
     private var videoURL: URL? {
@@ -156,6 +174,7 @@ struct BackgroundView: View {
 
 struct LoopingVideoPlayer: View {
     let url: URL
+    @Binding var isPaused: Bool
     @State private var player: AVQueuePlayer?
     @State private var looper: AVPlayerLooper?
 
@@ -167,7 +186,16 @@ struct LoopingVideoPlayer: View {
                     let queue = AVQueuePlayer(playerItem: item)
                     looper = AVPlayerLooper(player: queue, templateItem: item)
                     player = queue
-                    queue.play()
+                    if !isPaused {
+                        queue.play()
+                    }
+                }
+            }
+            .onChange(of: isPaused) { paused in
+                if paused {
+                    player?.pause()
+                } else {
+                    player?.play()
                 }
             }
             .onDisappear {
