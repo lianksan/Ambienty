@@ -9,6 +9,12 @@ final class SoundPlayer: ObservableObject {
 
     init(sounds: [Sound]) {
         self.sounds = sounds
+        do {
+            try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
+            try AVAudioSession.sharedInstance().setActive(true)
+        } catch {
+            print("Failed to set audio session: \(error)")
+        }
     }
 
     func playRandom() {
