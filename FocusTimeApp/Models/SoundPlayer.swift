@@ -13,7 +13,14 @@ final class SoundPlayer: ObservableObject {
 
     func playRandom() {
         guard !sounds.isEmpty else { return }
-        let random = sounds.randomElement()!
+        if sounds.count == 1 {
+            play(sound: sounds[0])
+            return
+        }
+        var random = sounds.randomElement()!
+        while random == currentSound {
+            random = sounds.randomElement()!
+        }
         play(sound: random)
     }
 
