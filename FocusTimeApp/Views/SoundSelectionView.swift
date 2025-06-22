@@ -47,22 +47,17 @@ struct SoundSelectionView: View {
                                 .font(.system(size: 28, weight: .bold))
                                 .foregroundStyle(.white)
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                            ScrollView(.horizontal, showsIndicators: false) {
-                                HStack(spacing: 8) {
-                                    Color.clear
-                                        .frame(width: 12, height: 12)
-                                    ForEach(group.sounds) { sound in
-                                        SoundButton(sound: sound,
-                                                    isSelected: sound == selectedSound) {
-                                            selectedSound = sound
-                                            onSelect(sound)
-                                        }
+                            WrappingHStack(spacing: 8, lineSpacing: 8) {
+                                ForEach(group.sounds) { sound in
+                                    SoundButton(sound: sound,
+                                                isSelected: sound == selectedSound) {
+                                        selectedSound = sound
+                                        onSelect(sound)
                                     }
-                                    Color.clear
-                                        .frame(width: 12, height: 12)
                                 }
-                                .padding(.vertical, 2)
                             }
+                            .padding(.vertical, 2)
+                            .padding(.horizontal, 12)
                         }
                     }
                     Spacer()
