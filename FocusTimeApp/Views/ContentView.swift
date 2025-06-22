@@ -25,9 +25,9 @@ struct ContentView: View {
             
             VStack {
                 Spacer()
-
                 if let sound = soundPlayer.currentSound {
                     VStack(spacing: 24) {
+                        
                         VStack(spacing: 4) {
                             Image(systemName: sound.icon)
                             Text(sound.name)
@@ -35,6 +35,7 @@ struct ContentView: View {
                         .font(.system(size: 40))
                         .fontWeight(.bold)
                         .foregroundStyle(.white)
+                        
                         HStack(spacing: 10) {
                             Button(action: {
                                 isThemesListPresented = true
