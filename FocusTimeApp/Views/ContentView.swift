@@ -186,6 +186,7 @@ struct LoopingVideoPlayer: View {
                 if player == nil {
                     let item = AVPlayerItem(url: url)
                     let queue = AVQueuePlayer(playerItem: item)
+                    queue.isMuted = true
                     looper = AVPlayerLooper(player: queue, templateItem: item)
                     player = queue
                     if !isPaused {
