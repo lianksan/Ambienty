@@ -40,17 +40,14 @@ struct SoundSelectionView: View {
                 VStack(spacing: 24) {
                     Color.clear
                         .frame(width: 20, height: 20)
-                    ForEach(groups) { group in
-                        VStack(spacing: 8) {
-                            Text(group.title)
-                                .padding(.horizontal, 22)
-                                .font(.system(size: 28, weight: .bold))
-                                .foregroundStyle(.white)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                            ScrollView(.horizontal, showsIndicators: false) {
-                                HStack(spacing: 8) {
-                                    Color.clear
-                                        .frame(width: 12, height: 12)
+                    ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
+                        VStack(spacing: 24) {
+                            VStack(alignment: .leading, spacing: 12) {
+                                Text(group.title)
+                                    .font(.system(size: 28, weight: .bold))
+                                    .foregroundStyle(.white)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                WrappingHStack(spacing: 8, lineSpacing: 8) {
                                     ForEach(group.sounds) { sound in
                                         SoundButton(sound: sound,
                                                     isSelected: sound == selectedSound) {
@@ -58,15 +55,18 @@ struct SoundSelectionView: View {
                                             onSelect(sound)
                                         }
                                     }
-                                    Color.clear
-                                        .frame(width: 12, height: 12)
                                 }
-                                .padding(.vertical, 2)
+                            }
+                            // ⬇️ Только если не последний
+                            if index < groups.count - 1 {
+                                RoundedRectangle(cornerRadius: 1)
+                                    .fill(Color.white.opacity(0.1))
+                                    .frame(height: 1)
                             }
                         }
                     }
                     Spacer()
-                }
+                }.padding(.horizontal, 20)
             }
         }
     }

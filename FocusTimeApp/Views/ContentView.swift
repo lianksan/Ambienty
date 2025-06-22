@@ -7,7 +7,7 @@
 
 import SwiftUI
 import AVKit
-import UIKit
+//import UIKit
 
 struct ContentView: View {
 
@@ -34,8 +34,10 @@ struct ContentView: View {
                                 Image(systemName: icon)
                             } else if let color = sound.circleColor {
                                 Circle()
+                                    .stroke(color.opacity(0.3), lineWidth: 16)
                                     .fill(color)
-                                    .frame(width: 40, height: 40)
+                                    .frame(width: 28, height: 28)
+                                    .padding(.bottom, 6)
                             }
                             Text(sound.name)
                         }
@@ -54,7 +56,7 @@ struct ContentView: View {
                             }) {
                                 Image(systemName: "speaker.slash.fill")
                             }
-                            .buttonStyle(TogglePrimaryButtonStyle(horPadding: 0, isOn: isPaused))
+                            .buttonStyle(PrimaryButtonStyle(horPadding: 0, isOn: isPaused))
 
                             Button(action: {
                                 isThemesListPresented = true
@@ -71,10 +73,10 @@ struct ContentView: View {
                                                     set: { if let s = $0 { soundPlayer.play(sound: s) } })) { newSound in
                                         soundPlayer.play(sound: newSound)
                                 }
-                                                    .presentationDetents([.medium, .large])
+                                                    .presentationDetents([.large])
                                 .presentationDragIndicator(.visible)
                             }
-                            .buttonStyle(TogglePrimaryButtonStyle(horPadding: 24, isOn: false))
+                            .buttonStyle(PrimaryButtonStyle(horPadding: 24, isOn: false))
 
                             Button(action: {
                                 withAnimation(.easeInOut(duration: 0.6)) {
@@ -85,7 +87,7 @@ struct ContentView: View {
                                 Image(systemName: "die.face.5.fill")
                                     .rotationEffect(.degrees(diceRotation))
                             }
-                            .buttonStyle(TogglePrimaryButtonStyle(horPadding: 0, isOn: false))
+                            .buttonStyle(PrimaryButtonStyle(horPadding: 0, isOn: false))
                         }
                     }
                     .padding(.bottom, 40)
@@ -98,7 +100,7 @@ struct ContentView: View {
     }
 }
 
-struct TogglePrimaryButtonStyle: ButtonStyle {
+struct PrimaryButtonStyle: ButtonStyle {
     let horPadding: Int
     var isOn: Bool
     func makeBody(configuration: Configuration) -> some View {
@@ -138,7 +140,7 @@ struct BackgroundView: View {
                     .scaledToFill()
             }
         }
-        .saturation(isPaused ? 0 : 1)
+        .saturation(isPaused ? 0.5 : 1)
     }
 
     private var videoURL: URL? {
@@ -191,8 +193,8 @@ struct LoopingVideoPlayer: View {
                     }
                 }
             }
-            .onChange(of: isPaused) { paused in
-                if paused {
+            .onChange(of: isPaused) {
+                if isPaused {
                     player?.pause()
                 } else {
                     player?.play()
