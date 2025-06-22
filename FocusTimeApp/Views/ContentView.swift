@@ -29,7 +29,13 @@ struct ContentView: View {
                     VStack(spacing: 24) {
                         
                         VStack(spacing: 4) {
-                            Image(systemName: sound.icon)
+                            if let icon = sound.icon {
+                                Image(systemName: icon)
+                            } else if let color = sound.circleColor {
+                                Circle()
+                                    .fill(color)
+                                    .frame(width: 40, height: 40)
+                            }
                             Text(sound.name)
                         }
                         .font(.system(size: 40))
