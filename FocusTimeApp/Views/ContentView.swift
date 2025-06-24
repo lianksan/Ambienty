@@ -82,6 +82,10 @@ struct ContentView: View {
                                 withAnimation(.easeInOut(duration: 0.6)) {
                                     diceRotation += 360
                                 }
+                                if isPaused {
+                                    isPaused = false
+                                    soundPlayer.resume()
+                                }
                                 soundPlayer.playRandom()
                             }) {
                                 Image(systemName: "die.face.5.fill")
