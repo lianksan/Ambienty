@@ -54,7 +54,7 @@ struct ContentView: View {
                                     soundPlayer.resume()
                                 }
                             }) {
-                                Image(systemName: "speaker.slash.fill")
+                                Image(systemName: "pause.fill")
                             }
                             .buttonStyle(PrimaryButtonStyle(horPadding: 0, isOn: isPaused))
 
@@ -106,12 +106,11 @@ struct PrimaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 20, weight: .semibold))
-            .foregroundStyle(isOn ? .black : .white)
+            .foregroundStyle(isOn ? .white : .white)
             .frame(minWidth: 52, minHeight: 52)
             .padding(.horizontal, CGFloat(horPadding))
-            .background(isOn ? .ultraThickMaterial : .ultraThinMaterial, in: RoundedRectangle(
-                cornerRadius: 40,
-                style: .continuous))
+            .background(isOn ? Color.pink : Color.clear)
+            .background(isOn ? .ultraThickMaterial : .ultraThinMaterial, in: RoundedRectangle(cornerRadius: 40, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 40, style: .continuous)
                     .stroke(Color.white.opacity(0.5), lineWidth: 0.5)
