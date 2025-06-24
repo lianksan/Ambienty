@@ -63,7 +63,7 @@ struct ContentView: View {
                             }) {
                                 HStack(spacing: 6) {
                                     Image(systemName: "music.note.list")
-                                    Text("All sounds")
+                                    Text("All Sounds")
                                 }
                             }
                             .sheet(isPresented: $isThemesListPresented) {
