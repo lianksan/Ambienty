@@ -6,8 +6,6 @@
 //
 
 import SwiftUI
-import AVKit
-//import UIKit
 
 struct ContentView: View {
 
@@ -127,36 +125,26 @@ struct PrimaryButtonStyle: ButtonStyle {
 struct BackgroundView: View {
     let fileName: String
     @Binding var isPaused: Bool
+    @State private var scale: CGFloat = 1.0
 
     var body: some View {
         Group {
-            if let url = videoURL {
-                LoopingVideoPlayer(url: url, isPaused: $isPaused)
-                    .id(url)
-            } else if let image = image {
+            if let image = image {
                 Image(uiImage: image)
                     .resizable()
                     .scaledToFill()
             }
         }
         .saturation(isPaused ? 0.5 : 1)
-    }
-
-    private var videoURL: URL? {
-        guard fileName.lowercased().hasSuffix(".mp4") else { return nil }
-        let base = (fileName as NSString).deletingPathExtension
-        let ext = (fileName as NSString).pathExtension
-        if let url = Bundle.main.url(forResource: base, withExtension: ext, subdirectory: "Backgrounds") {
-            return url
+        .scaleEffect(scale)
+        .onAppear {
+            withAnimation(.easeInOut(duration: 60).repeatForever(autoreverses: true)) {
+                scale = 1.05
+            }
         }
-        if let url = Bundle.main.url(forResource: base, withExtension: ext) {
-            return url
-        }
-        return Bundle.main.url(forResource: "Backgrounds/" + base, withExtension: ext)
     }
 
     private var image: UIImage? {
-        guard !fileName.lowercased().hasSuffix(".mp4") else { return nil }
         let base = (fileName as NSString).deletingPathExtension
         let ext = (fileName as NSString).pathExtension
         if let path = Bundle.main.path(forResource: base, ofType: ext, inDirectory: "Backgrounds") {
@@ -170,42 +158,6 @@ struct BackgroundView: View {
         }
         if let image = UIImage(named: fileName) { return image }
         return nil
-    }
-}
-
-struct LoopingVideoPlayer: View {
-    let url: URL
-    @Binding var isPaused: Bool
-    @State private var player: AVQueuePlayer?
-    @State private var looper: AVPlayerLooper?
-
-    var body: some View {
-        VideoPlayer(player: player)
-            .onAppear {
-                if player == nil {
-                    let item = AVPlayerItem(url: url)
-                    let queue = AVQueuePlayer(playerItem: item)
-                    looper = AVPlayerLooper(player: queue, templateItem: item)
-                    player = queue
-                    if !isPaused {
-                        queue.play()
-                    }
-                }
-            }
-            .onChange(of: isPaused) {
-                if isPaused {
-                    player?.pause()
-                } else {
-                    player?.play()
-                }
-            }
-            .onDisappear {
-                player?.pause()
-                player = nil
-                looper = nil
-            }
-            .disabled(true)
-            .scaledToFill()
     }
 }
 
