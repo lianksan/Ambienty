@@ -7,7 +7,7 @@
 
 import SwiftUI
 import AVKit
-//import UIKit
+
 
 struct ContentView: View {
 
@@ -70,11 +70,22 @@ struct ContentView: View {
                                 SoundSelectionView(groups: appSoundGroups,
                                                    selectedSound: Binding(
                                                     get: { soundPlayer.currentSound },
-                                                    set: { if let s = $0 { soundPlayer.play(sound: s) } })) { newSound in
-                                        soundPlayer.play(sound: newSound)
-                                }
+                                                    set: { if let s = $0 {
+                                                        if isPaused {
+                                                            isPaused = false
+                                                            soundPlayer.resume()
+                                                        }
+                                                        soundPlayer.play(sound: s)
+                                                    }})) {
+                                                        newSound in
+                                                            if isPaused {
+                                                                isPaused = false
+                                                                soundPlayer.resume()
+                                                            }
+                                                            soundPlayer.play(sound: newSound)
+                                                    }
                                                     .presentationDetents([.large])
-                                .presentationDragIndicator(.visible)
+                                                    .presentationDragIndicator(.visible)
                             }
                             .buttonStyle(PrimaryButtonStyle(horPadding: 24, isOn: false))
 
@@ -93,8 +104,15 @@ struct ContentView: View {
                             }
                             .buttonStyle(PrimaryButtonStyle(horPadding: 0, isOn: false))
                         }
+//                        HStack {
+//                            Text("Support the developer")
+//                                .font(.system(size: 16))
+//                                .fontWeight(.light)
+//                                .foregroundStyle(.white)
+//                            Image(systemName: "arrow.right")
+//                        }
                     }
-                    .padding(.bottom, 40)
+                    .padding(.bottom, 32)
                 }
             }
         }
@@ -110,16 +128,16 @@ struct PrimaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 20, weight: .semibold))
-            .foregroundStyle(isOn ? .white : .white)
+            .foregroundStyle(isOn ? .black : .white)
             .frame(minWidth: 52, minHeight: 52)
             .padding(.horizontal, CGFloat(horPadding))
-            .background(isOn ? Color.pink : Color.clear)
+            .background(isOn ? Color.orange : Color.clear)
             .background(isOn ? .ultraThickMaterial : .ultraThinMaterial, in: RoundedRectangle(cornerRadius: 40, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 40, style: .continuous)
                     .stroke(Color.white.opacity(0.3), lineWidth: 0.5)
             )
-            .shadow(color: .black.opacity(0.2), radius: 8, x: 0, y: 4)
+            .shadow(color: .black.opacity(isOn ? 0 : 0.1), radius: 8, x: 0, y: 4)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .opacity(configuration.isPressed ? 0.8 : 1)
     }

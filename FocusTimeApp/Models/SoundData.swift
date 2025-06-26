@@ -3,7 +3,7 @@ import SwiftUI
 
 let appSoundGroups: [SoundGroup] = [
     SoundGroup(title: "Monotonous Noises", sounds: [
-        Sound(name: "Brown", icon: nil, background: "noise_brown.png", fileName: "noise_brown.mp3", circleColor: .brown),
+        Sound(name: "Brown", icon: nil, background: "noise_brown.png", fileName: "noise_brown.wav", circleColor: .brown),
         Sound(name: "White", icon: nil, background: "noise_white.png", fileName: "noise_white.mp3", circleColor: .white),
         Sound(name: "Gray", icon: nil, background: "noise_gray.png", fileName: "noise_gray.mp3", circleColor: .blue),
 //        Sound(name: "Velvet", icon: nil, background: "noise_velvet.png", fileName: "noise_velvet.mp3", circleColor: .red),
