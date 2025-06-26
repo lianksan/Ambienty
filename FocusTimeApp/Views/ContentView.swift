@@ -117,7 +117,7 @@ struct PrimaryButtonStyle: ButtonStyle {
             .background(isOn ? .ultraThickMaterial : .ultraThinMaterial, in: RoundedRectangle(cornerRadius: 40, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 40, style: .continuous)
-                    .stroke(Color.white.opacity(0.5), lineWidth: 0.5)
+                    .stroke(Color.white.opacity(0.3), lineWidth: 0.5)
             )
             .shadow(color: .black.opacity(0.2), radius: 8, x: 0, y: 4)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
