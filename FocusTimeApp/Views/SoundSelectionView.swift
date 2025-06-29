@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct SoundButton: View {
     let sound: Sound
@@ -6,7 +7,11 @@ struct SoundButton: View {
     var action: () -> Void
 
     var body: some View {
-        Button(action: action) {
+        Button(action: {
+            action()
+            ButtonFeedback.shared.play(.click)
+            ButtonFeedback.shared.vibrate()
+        }) {
             HStack(spacing: 8) {
                 if let icon = sound.icon {
                     Image(systemName: icon)

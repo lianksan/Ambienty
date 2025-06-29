@@ -7,6 +7,7 @@
 
 import SwiftUI
 import AVKit
+import UIKit
 
 
 struct ContentView: View {
@@ -50,9 +51,12 @@ struct ContentView: View {
                                 isPaused.toggle()
                                 if isPaused {
                                     soundPlayer.pause()
+                                    ButtonFeedback.shared.play(.unmute)
                                 } else {
                                     soundPlayer.resume()
+                                    ButtonFeedback.shared.play(.mute)
                                 }
+                                ButtonFeedback.shared.vibrate()
                             }) {
                                 Image(systemName: "pause.fill")
                             }
@@ -60,6 +64,8 @@ struct ContentView: View {
 
                             Button(action: {
                                 isThemesListPresented = true
+                                ButtonFeedback.shared.play(.popup)
+                                ButtonFeedback.shared.vibrate()
                             }) {
                                 HStack(spacing: 6) {
                                     Image(systemName: "music.note.list")
@@ -98,6 +104,8 @@ struct ContentView: View {
                                     soundPlayer.resume()
                                 }
                                 soundPlayer.playRandom()
+                                ButtonFeedback.shared.play(.click)
+                                ButtonFeedback.shared.vibrate()
                             }) {
                                 Image(systemName: "die.face.5.fill")
                                     .rotationEffect(.degrees(diceRotation))
