@@ -1,5 +1,5 @@
 import Foundation
-import AVFoundation
+import AudioToolbox
 import UIKit
 
 enum ButtonSFX: String {
@@ -13,28 +13,27 @@ enum ButtonSFX: String {
 
 final class ButtonFeedback {
     static let shared = ButtonFeedback()
-    private var players: [ButtonSFX: AVAudioPlayer] = [:]
+    private var soundIDs: [ButtonSFX: SystemSoundID] = [:]
 
-    private func player(for sfx: ButtonSFX) -> AVAudioPlayer? {
-        if let p = players[sfx] { return p }
+    private func soundID(for sfx: ButtonSFX) -> SystemSoundID? {
+        if let id = soundIDs[sfx] { return id }
         guard let url = Bundle.main.url(forResource: sfx.rawValue,
                                         withExtension: "wav",
                                         subdirectory: "Sounds") else { return nil }
-        do {
-            let player = try AVAudioPlayer(contentsOf: url)
-            players[sfx] = player
-            return player
-        } catch {
-            print("Failed to load sfx \(sfx): \(error)")
+        var id: SystemSoundID = 0
+        let status = AudioServicesCreateSystemSoundID(url as CFURL, &id)
+        if status == kAudioServicesNoError {
+            soundIDs[sfx] = id
+            return id
+        } else {
+            print("Failed to create system sound for \(sfx): status \(status)")
             return nil
         }
     }
 
     func play(_ sfx: ButtonSFX) {
-        guard let player = player(for: sfx) else { return }
-        player.stop()
-        player.currentTime = 0
-        player.play()
+        guard let id = soundID(for: sfx) else { return }
+        AudioServicesPlaySystemSound(id)
     }
 
     func vibrate() {
