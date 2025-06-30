@@ -47,6 +47,7 @@ struct ContentView: View {
                         
                         HStack(spacing: 10) {
                             Button(action: {
+                                ButtonFeedbackManager.shared.play()
                                 isPaused.toggle()
                                 if isPaused {
                                     soundPlayer.pause()
@@ -59,6 +60,7 @@ struct ContentView: View {
                             .buttonStyle(PrimaryButtonStyle(horPadding: 0, isOn: isPaused))
 
                             Button(action: {
+                                ButtonFeedbackManager.shared.play()
                                 isThemesListPresented = true
                             }) {
                                 HStack(spacing: 6) {
@@ -90,6 +92,7 @@ struct ContentView: View {
                             .buttonStyle(PrimaryButtonStyle(horPadding: 24, isOn: false))
 
                             Button(action: {
+                                ButtonFeedbackManager.shared.play()
                                 withAnimation(.easeInOut(duration: 0.6)) {
                                     diceRotation += 360
                                 }
