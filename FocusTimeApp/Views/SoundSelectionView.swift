@@ -42,11 +42,11 @@ struct SoundSelectionView: View {
                         .frame(width: 20, height: 20)
                     ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
                         VStack(spacing: 24) {
-                            VStack(alignment: .leading, spacing: 12) {
+                            VStack(spacing: 12) {
                                 Text(group.title)
                                     .font(.system(size: 28, weight: .bold))
                                     .foregroundStyle(.white)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .frame(maxWidth: .infinity, alignment: .center)
                                 WrappingHStack(spacing: 8, lineSpacing: 8) {
                                     ForEach(group.sounds) { sound in
                                         SoundButton(sound: sound,
