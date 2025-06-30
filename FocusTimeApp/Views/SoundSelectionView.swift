@@ -57,14 +57,22 @@ struct SoundSelectionView: View {
                                     }
                                 }
                             }
-                            // ⬇️ Только если не последний
-                            if index < groups.count - 1 {
-                                RoundedRectangle(cornerRadius: 1)
-                                    .fill(Color.white.opacity(0.1))
-                                    .frame(height: 1)
-                            }
+                            RoundedRectangle(cornerRadius: 1)
+                                .fill(Color.white.opacity(0.1))
+                                .frame(height: 1)
                         }
                     }
+                    Link(destination: URL(string: "https://buymeacoffee.com/lenkevich")!) {
+                        HStack(spacing: 4) {
+                            Text("Support the developer")
+                            Image(systemName: "arrow.up.forward")
+                        }
+                        .font(.system(size: 16, weight: .regular))
+                        .underline(true, color: .white.opacity(0.7))
+                        .foregroundStyle(.white)
+                        .opacity(0.7)
+                    }
+                    .buttonStyle(.plain)
                     Spacer()
                 }.padding(.horizontal, 20)
             }
