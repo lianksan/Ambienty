@@ -18,7 +18,7 @@ struct SoundButton: View {
                 }
                 Text(sound.name)
             }
-            .font(.system(size: 20, weight: .semibold))
+            .font(.system(size: 18, weight: .semibold))
             .foregroundStyle(isSelected ? .black : .white)
             .padding(.horizontal, 20)
             .padding(.vertical, 14)
@@ -37,16 +37,18 @@ struct SoundSelectionView: View {
         ZStack {
             Color(red: 21/255, green: 21/255, blue: 21/255).ignoresSafeArea()
             ScrollView(.vertical, showsIndicators: false) {
-                VStack(spacing: 24) {
+                VStack(spacing: 0) {
                     Color.clear
-                        .frame(width: 20, height: 20)
+                        .frame(width: 8, height: 8)
                     ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
-                        VStack(spacing: 24) {
-                            VStack(spacing: 12) {
+                        VStack(spacing: 28) {
+                            VStack(spacing: 0) {
                                 Text(group.title)
-                                    .font(.system(size: 28, weight: .bold))
+                                    .font(.system(size: 24, weight: .bold))
                                     .foregroundStyle(.white)
                                     .frame(maxWidth: .infinity, alignment: .center)
+                                    .padding(.bottom, 14)
+                                    .padding(.top, 40)
                                 WrappingHStack(spacing: 8, lineSpacing: 8) {
                                     ForEach(group.sounds) { sound in
                                         SoundButton(sound: sound,
@@ -57,14 +59,17 @@ struct SoundSelectionView: View {
                                     }
                                 }
                             }
-                            RoundedRectangle(cornerRadius: 1)
-                                .fill(Color.white.opacity(0.1))
-                                .frame(height: 1)
+//                            RoundedRectangle(cornerRadius: 1)
+//                                .fill(Color.white.opacity(0.08))
+//                                .frame(height: 1)
+//                                .padding(.bottom, 28)
                         }
                     }
+                    Color.clear
+                        .frame(width: 20, height: 48)
                     Link(destination: URL(string: "https://buymeacoffee.com/lenkevich")!) {
                         HStack(spacing: 4) {
-                            Text("Support the developer")
+                            Text("Support the Developer")
                             Image(systemName: "arrow.up.forward")
                         }
                         .font(.system(size: 16, weight: .regular))
@@ -74,7 +79,7 @@ struct SoundSelectionView: View {
                     }
                     .buttonStyle(.plain)
                     Spacer()
-                }.padding(.horizontal, 20)
+                }.padding(.horizontal, 12)
             }
         }
     }

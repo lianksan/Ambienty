@@ -2,17 +2,17 @@ import Foundation
 import SwiftUI
 
 let appSoundGroups: [SoundGroup] = [
-    SoundGroup(title: "Monotonous Noises", sounds: [
+    SoundGroup(title: "Monotone Noises", sounds: [
         Sound(name: "Brown", icon: nil, background: "brown.png", fileName: "brown.wav", circleColor: .brown),
         Sound(name: "White", icon: nil, background: "white.png", fileName: "white.wav", circleColor: .white),
         Sound(name: "Gray", icon: nil, background: "gray.png", fileName: "gray.wav", circleColor: .gray),
         Sound(name: "Blue", icon: nil, background: "blue.png", fileName: "blue.wav", circleColor: .blue),
         Sound(name: "Pink", icon: nil, background: "pink.png", fileName: "pink.wav", circleColor: .pink)
         ]),
-    SoundGroup(title: "Natural Sounds", sounds: [
+    SoundGroup(title: "Nature Sounds", sounds: [
         Sound(name: "Campfire", icon: "flame.fill", background: "campfire.png", fileName: "campfire.wav", circleColor: nil),
         Sound(name: "Rain", icon: "cloud.bolt.rain.fill", background: "rain.png", fileName: "rain.wav", circleColor: nil),
-        Sound(name: "Sea", icon: "water.waves", background: "ocean.png", fileName: "ocean.mp3", circleColor: nil),
+        Sound(name: "Ocean", icon: "water.waves", background: "ocean.png", fileName: "ocean.mp3", circleColor: nil),
         Sound(name: "Waterfall", icon: "drop.fill", background: "waterfall.png", fileName: "waterfall.wav", circleColor: nil)
         ]),
     SoundGroup(title: "Urban Sounds", sounds: [

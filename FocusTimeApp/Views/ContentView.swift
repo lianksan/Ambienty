@@ -45,7 +45,7 @@ struct ContentView: View {
                         .fontWeight(.bold)
                         .foregroundStyle(.white)
                         
-                        HStack(spacing: 10) {
+                        HStack(spacing: 8) {
                             Button(action: {
                                 isPaused.toggle()
                                 if isPaused {
@@ -63,7 +63,7 @@ struct ContentView: View {
                             }) {
                                 HStack(spacing: 6) {
                                     Image(systemName: "music.note.list")
-                                    Text("All Sounds")
+                                    Text("Sounds")
                                 }
                             }
                             .sheet(isPresented: $isThemesListPresented) {
@@ -104,13 +104,6 @@ struct ContentView: View {
                             }
                             .buttonStyle(PrimaryButtonStyle(horPadding: 0, isOn: false))
                         }
-//                        HStack {
-//                            Text("Support the developer")
-//                                .font(.system(size: 16))
-//                                .fontWeight(.light)
-//                                .foregroundStyle(.white)
-//                            Image(systemName: "arrow.right")
-//                        }
                     }
                     .padding(.bottom, 32)
                 }
