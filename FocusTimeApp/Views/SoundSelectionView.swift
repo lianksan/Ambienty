@@ -6,7 +6,10 @@ struct SoundButton: View {
     var action: () -> Void
 
     var body: some View {
-        Button(action: action) {
+        Button(action: {
+            ButtonFeedbackManager.shared.play()
+            action()
+        }) {
             HStack(spacing: 8) {
                 if let icon = sound.icon {
                     Image(systemName: icon)
