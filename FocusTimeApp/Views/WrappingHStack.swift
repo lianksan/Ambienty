@@ -38,7 +38,7 @@ struct WrappingHStack: Layout {
         var rowSubviews: [LayoutSubview] = []
         var rowWidth: CGFloat = 0
 
-        func placeRow() {
+        func placeRow(addSpacing: Bool) {
             let startX: CGFloat
             switch alignment {
             case .center:
@@ -54,7 +54,10 @@ struct WrappingHStack: Layout {
                 subview.place(at: CGPoint(x: currentX, y: y), proposal: ProposedViewSize(size))
                 currentX += size.width + spacing
             }
-            y += rowHeight + lineSpacing
+            y += rowHeight
+            if addSpacing {
+                y += lineSpacing
+            }
             rowSubviews.removeAll()
             rowWidth = 0
             rowHeight = 0
@@ -65,7 +68,7 @@ struct WrappingHStack: Layout {
             let size = subview.sizeThatFits(.unspecified)
             if x + size.width > bounds.maxX && !rowSubviews.isEmpty {
                 rowWidth = max(rowWidth - spacing, 0)
-                placeRow()
+                placeRow(addSpacing: true)
             }
             rowSubviews.append(subview)
             x += size.width + spacing
@@ -75,7 +78,7 @@ struct WrappingHStack: Layout {
 
         if !rowSubviews.isEmpty {
             rowWidth = max(rowWidth - spacing, 0)
-            placeRow()
+            placeRow(addSpacing: false)
         }
     }
 }
