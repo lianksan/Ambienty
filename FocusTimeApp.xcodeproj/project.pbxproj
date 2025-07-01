@@ -6,6 +6,10 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		62B63C302E13BBFF000D827B /* WrappingHStack in Frameworks */ = {isa = PBXBuildFile; productRef = 62B63C2F2E13BBFF000D827B /* WrappingHStack */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXFileReference section */
 		628084DA2DFF045D00D02BCB /* FocusTimeApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FocusTimeApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -36,6 +40,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				62B63C302E13BBFF000D827B /* WrappingHStack in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -78,6 +83,7 @@
 			);
 			name = FocusTimeApp;
 			packageProductDependencies = (
+				62B63C2F2E13BBFF000D827B /* WrappingHStack */,
 			);
 			productName = FocusTimeApp;
 			productReference = 628084DA2DFF045D00D02BCB /* FocusTimeApp.app */;
@@ -107,6 +113,9 @@
 			);
 			mainGroup = 628084D12DFF045D00D02BCB;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				62B63C2E2E13BBFF000D827B /* XCRemoteSwiftPackageReference "WrappingHStack" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 628084DB2DFF045D00D02BCB /* Products */;
 			projectDirPath = "";
@@ -362,6 +371,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		62B63C2E2E13BBFF000D827B /* XCRemoteSwiftPackageReference "WrappingHStack" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/ksemianov/WrappingHStack";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.2.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		62B63C2F2E13BBFF000D827B /* WrappingHStack */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 62B63C2E2E13BBFF000D827B /* XCRemoteSwiftPackageReference "WrappingHStack" */;
+			productName = WrappingHStack;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 628084D22DFF045D00D02BCB /* Project object */;
 }
