@@ -51,14 +51,8 @@ final class SoundPlayer: ObservableObject {
             }
             return .success
         }
-        commandCenter.nextTrackCommand.addTarget { [weak self] _ in
-            self?.playRandom()
-            return .success
-        }
-        commandCenter.previousTrackCommand.addTarget { [weak self] _ in
-            self?.playRandom()
-            return .success
-        }
+        commandCenter.nextTrackCommand.isEnabled = false
+        commandCenter.previousTrackCommand.isEnabled = false
         commandCenter.changePlaybackPositionCommand.isEnabled = false
     }
 
@@ -97,10 +91,34 @@ final class SoundPlayer: ObservableObject {
             MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
             return
         }
-        MPNowPlayingInfoCenter.default().nowPlayingInfo = [
+        var info: [String: Any] = [
             MPMediaItemPropertyTitle: sound.name,
             MPNowPlayingInfoPropertyPlaybackRate: paused ? 0 : 1
         ]
+        if let image = loadBackgroundImage(named: sound.background) {
+            let artwork = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
+            info[MPMediaItemPropertyArtwork] = artwork
+        }
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+    }
+
+    private func loadBackgroundImage(named fileName: String) -> UIImage? {
+        guard !fileName.lowercased().hasSuffix(".mp4") else { return nil }
+        let base = (fileName as NSString).deletingPathExtension
+        let ext = (fileName as NSString).pathExtension
+        if let path = Bundle.main.path(forResource: base, ofType: ext, inDirectory: "Backgrounds"),
+           let img = UIImage(contentsOfFile: path) {
+            return img
+        }
+        if let path = Bundle.main.path(forResource: base, ofType: ext),
+           let img = UIImage(contentsOfFile: path) {
+            return img
+        }
+        if let path = Bundle.main.path(forResource: "Backgrounds/" + base, ofType: ext),
+           let img = UIImage(contentsOfFile: path) {
+            return img
+        }
+        return UIImage(named: fileName)
     }
 
 }
