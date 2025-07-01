@@ -5,6 +5,7 @@ import MediaPlayer
 
 final class SoundPlayer: ObservableObject {
     @Published private(set) var currentSound: Sound?
+    @Published private(set) var isPaused: Bool = true
     private var audioPlayer: AVAudioPlayer?
     private let sounds: [Sound]
     private let commandCenter = MPRemoteCommandCenter.shared()
@@ -72,6 +73,7 @@ final class SoundPlayer: ObservableObject {
             audioPlayer = try AVAudioPlayer(contentsOf: url)
             audioPlayer?.numberOfLoops = -1
             audioPlayer?.play()
+            isPaused = false
             updateNowPlayingInfo(paused: false)
         } catch {
             print("Failed to play sound: \(error)")
@@ -80,11 +82,13 @@ final class SoundPlayer: ObservableObject {
 
     func pause() {
         audioPlayer?.pause()
+        isPaused = true
         updateNowPlayingInfo(paused: true)
     }
 
     func resume() {
         audioPlayer?.play()
+        isPaused = false
         updateNowPlayingInfo(paused: false)
     }
 

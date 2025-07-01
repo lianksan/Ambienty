@@ -14,12 +14,12 @@ struct ContentView: View {
     @StateObject private var soundPlayer = SoundPlayer(sounds: allSounds)
     @State private var isThemesListPresented = false
     @State private var diceRotation = 0.0
-    @State private var isPaused = false
+    // Pause state now managed by SoundPlayer
 
     var body: some View {
         ZStack {
             if let sound = soundPlayer.currentSound {
-                BackgroundView(fileName: sound.background, isPaused: $isPaused)
+                BackgroundView(fileName: sound.background, isPaused: Binding(get: { soundPlayer.isPaused }, set: { _ in }))
                     .id(sound.background)
                     .ignoresSafeArea()
             }
@@ -48,16 +48,15 @@ struct ContentView: View {
                         HStack(spacing: 8) {
                             Button(action: {
                                 ButtonFeedbackManager.shared.play()
-                                isPaused.toggle()
-                                if isPaused {
-                                    soundPlayer.pause()
-                                } else {
+                                if soundPlayer.isPaused {
                                     soundPlayer.resume()
+                                } else {
+                                    soundPlayer.pause()
                                 }
                             }) {
                                 Image(systemName: "pause.fill")
                             }
-                            .buttonStyle(PrimaryButtonStyle(horPadding: 0, isOn: isPaused))
+                            .buttonStyle(PrimaryButtonStyle(horPadding: 0, isOn: soundPlayer.isPaused))
 
                             Button(action: {
                                 ButtonFeedbackManager.shared.play()
@@ -73,15 +72,13 @@ struct ContentView: View {
                                                    selectedSound: Binding(
                                                     get: { soundPlayer.currentSound },
                                                     set: { if let s = $0 {
-                                                        if isPaused {
-                                                            isPaused = false
+                                                        if soundPlayer.isPaused {
                                                             soundPlayer.resume()
                                                         }
                                                         soundPlayer.play(sound: s)
                                                     }})) {
                                                         newSound in
-                                                            if isPaused {
-                                                                isPaused = false
+                                                            if soundPlayer.isPaused {
                                                                 soundPlayer.resume()
                                                             }
                                                             soundPlayer.play(sound: newSound)
@@ -96,8 +93,7 @@ struct ContentView: View {
                                 withAnimation(.easeInOut(duration: 0.6)) {
                                     diceRotation += 360
                                 }
-                                if isPaused {
-                                    isPaused = false
+                                if soundPlayer.isPaused {
                                     soundPlayer.resume()
                                 }
                                 soundPlayer.playRandom()
