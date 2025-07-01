@@ -6,28 +6,30 @@ struct WrappingHStack: Layout {
     var alignment: HorizontalAlignment = .center
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let maxWidth = proposal.width ?? .infinity
+        let maxWidth = proposal.width ?? UIScreen.main.bounds.width
         var width: CGFloat = 0
-        var rowWidth: CGFloat = 0
         var height: CGFloat = 0
+        var rowWidth: CGFloat = 0
         var rowHeight: CGFloat = 0
 
         for subview in subviews {
-            let size = subview.sizeThatFits(.unspecified)
-            if rowWidth + size.width > maxWidth {
-                rowWidth = max(rowWidth - spacing, 0)
+            let size = subview.sizeThatFits(ProposedViewSize(width: maxWidth, height: nil))
+            if rowWidth + size.width > maxWidth && rowWidth > 0 {
+                width = max(width, rowWidth - spacing)
                 height += rowHeight + lineSpacing
-                width = max(width, rowWidth)
-                rowWidth = size.width + spacing
-                rowHeight = size.height
-            } else {
-                rowWidth += size.width + spacing
-                rowHeight = max(rowHeight, size.height)
+                rowWidth = 0
+                rowHeight = 0
             }
+
+            rowWidth += size.width + spacing
+            rowHeight = max(rowHeight, size.height)
         }
-        rowWidth = max(rowWidth - spacing, 0)
-        width = max(width, rowWidth)
-        height += rowHeight
+
+        if rowWidth > 0 {
+            width = max(width, rowWidth - spacing)
+            height += rowHeight
+        }
+
         return CGSize(width: width, height: height)
     }
 
@@ -48,9 +50,10 @@ struct WrappingHStack: Layout {
             default:
                 startX = bounds.minX
             }
+
             var currentX = startX
             for subview in rowSubviews {
-                let size = subview.sizeThatFits(.unspecified)
+                let size = subview.sizeThatFits(ProposedViewSize(width: bounds.width, height: nil))
                 subview.place(at: CGPoint(x: currentX, y: y), proposal: ProposedViewSize(size))
                 currentX += size.width + spacing
             }
@@ -65,7 +68,7 @@ struct WrappingHStack: Layout {
         }
 
         for subview in subviews {
-            let size = subview.sizeThatFits(.unspecified)
+            let size = subview.sizeThatFits(ProposedViewSize(width: bounds.width, height: nil))
             if x + size.width > bounds.maxX && !rowSubviews.isEmpty {
                 rowWidth = max(rowWidth - spacing, 0)
                 placeRow(addSpacing: true)

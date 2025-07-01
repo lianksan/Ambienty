@@ -46,7 +46,7 @@ struct SoundSelectionView: View {
                     ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
                         VStack(spacing: 28) {
                             VStack(spacing: 0) {
-                                Text(group.title)
+                               Text(group.title)
                                     .font(.system(size: 24, weight: .bold))
                                     .foregroundStyle(.white)
                                     .frame(maxWidth: .infinity, alignment: .center)
@@ -62,14 +62,10 @@ struct SoundSelectionView: View {
                                     }
                                 }
                             }
-//                            RoundedRectangle(cornerRadius: 1)
-//                                .fill(Color.white.opacity(0.08))
-//                                .frame(height: 1)
-//                                .padding(.bottom, 28)
                         }
                     }
-                    Color.clear
-                        .frame(width: 20, height: 48)
+//                    Color.clear
+//                        .frame(width: 20, height: 48)
                     Link(destination: URL(string: "https://buymeacoffee.com/lenkevich")!) {
                         HStack(spacing: 4) {
                             Text("Support the Developer")
@@ -82,7 +78,8 @@ struct SoundSelectionView: View {
                     }
                     .buttonStyle(.plain)
                     Spacer()
-                }.padding(.horizontal, 12)
+                }
+//                .padding(.horizontal, 12)
             }
         }
     }
