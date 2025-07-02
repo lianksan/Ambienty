@@ -1,17 +1,21 @@
 import Foundation
 import AVFoundation
 import SwiftUI
+import MediaPlayer
 
 final class SoundPlayer: ObservableObject {
     @Published private(set) var currentSound: Sound?
+    @Published private(set) var isPaused: Bool = true
     private var audioPlayer: AVAudioPlayer?
     private let sounds: [Sound]
+    private let commandCenter = MPRemoteCommandCenter.shared()
 
     init(sounds: [Sound]) {
         self.sounds = sounds
         do {
             try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
             try AVAudioSession.sharedInstance().setActive(true)
+            setupRemoteCommands()
         } catch {
             print("Failed to set audio session: \(error)")
         }
@@ -30,6 +34,28 @@ final class SoundPlayer: ObservableObject {
         play(sound: random)
     }
 
+    private func setupRemoteCommands() {
+        commandCenter.playCommand.addTarget { [weak self] _ in
+            self?.resume()
+            return .success
+        }
+        commandCenter.pauseCommand.addTarget { [weak self] _ in
+            self?.pause()
+            return .success
+        }
+        commandCenter.togglePlayPauseCommand.addTarget { [weak self] _ in
+            if self?.audioPlayer?.isPlaying == true {
+                self?.pause()
+            } else {
+                self?.resume()
+            }
+            return .success
+        }
+        commandCenter.nextTrackCommand.isEnabled = false
+        commandCenter.previousTrackCommand.isEnabled = false
+        commandCenter.changePlaybackPositionCommand.isEnabled = false
+    }
+
     func play(sound: Sound) {
         if currentSound == sound { return }
         currentSound = sound
@@ -41,6 +67,8 @@ final class SoundPlayer: ObservableObject {
             audioPlayer = try AVAudioPlayer(contentsOf: url)
             audioPlayer?.numberOfLoops = -1
             audioPlayer?.play()
+            isPaused = false
+            updateNowPlayingInfo(paused: false)
         } catch {
             print("Failed to play sound: \(error)")
         }
@@ -48,10 +76,50 @@ final class SoundPlayer: ObservableObject {
 
     func pause() {
         audioPlayer?.pause()
+        isPaused = true
+        updateNowPlayingInfo(paused: true)
     }
 
     func resume() {
         audioPlayer?.play()
+        isPaused = false
+        updateNowPlayingInfo(paused: false)
+    }
+
+    private func updateNowPlayingInfo(paused: Bool) {
+        guard let sound = currentSound else {
+            MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+            return
+        }
+        var info: [String: Any] = [
+            MPMediaItemPropertyTitle: sound.name,
+            MPMediaItemPropertyArtist: "RelaxNoise",
+            MPNowPlayingInfoPropertyPlaybackRate: paused ? 0 : 1
+        ]
+        if let image = loadBackgroundImage(named: sound.background) {
+            let artwork = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
+            info[MPMediaItemPropertyArtwork] = artwork
+        }
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+    }
+
+    private func loadBackgroundImage(named fileName: String) -> UIImage? {
+        guard !fileName.lowercased().hasSuffix(".mp4") else { return nil }
+        let base = (fileName as NSString).deletingPathExtension
+        let ext = (fileName as NSString).pathExtension
+        if let path = Bundle.main.path(forResource: base, ofType: ext, inDirectory: "Backgrounds"),
+           let img = UIImage(contentsOfFile: path) {
+            return img
+        }
+        if let path = Bundle.main.path(forResource: base, ofType: ext),
+           let img = UIImage(contentsOfFile: path) {
+            return img
+        }
+        if let path = Bundle.main.path(forResource: "Backgrounds/" + base, ofType: ext),
+           let img = UIImage(contentsOfFile: path) {
+            return img
+        }
+        return UIImage(named: fileName)
     }
 
 }
