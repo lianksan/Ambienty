@@ -8,7 +8,6 @@ struct SoundButton: View {
 
     var body: some View {
         Button(action: {
-            ButtonFeedbackManager.shared.play()
             action()
         }) {
             HStack(spacing: 8) {
