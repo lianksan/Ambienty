@@ -12,14 +12,13 @@ let appSoundGroups: [SoundGroup] = [
     SoundGroup(title: "Nature Sounds", sounds: [
         Sound(name: "Campfire", icon: "flame.fill", background: "campfire.png", fileName: "campfire.wav", circleColor: nil),
         Sound(name: "Rain", icon: "cloud.bolt.rain.fill", background: "rain.png", fileName: "rain.wav", circleColor: nil),
-        Sound(name: "Ocean", icon: "water.waves", background: "ocean.png", fileName: "ocean.mp3", circleColor: nil),
+        Sound(name: "Ocean", icon: "water.waves", background: "ocean.png", fileName: "ocean.wav", circleColor: nil),
         Sound(name: "Waterfall", icon: "drop.fill", background: "waterfall.png", fileName: "waterfall.wav", circleColor: nil)
         ]),
     SoundGroup(title: "Urban Sounds", sounds: [
-        Sound(name: "Train", icon: "train.side.front.car", background: "train.png", fileName: "train.mp3", circleColor: nil),
-        Sound(name: "Coffee", icon: "cup.and.saucer.fill", background: "coffee.png", fileName: "coffee.mp3", circleColor: nil),
-        Sound(name: "Library", icon: "books.vertical.fill", background: "library.png", fileName: "library.mp3", circleColor: nil),
-        Sound(name: "Office", icon: "desktopcomputer", background: "office.png", fileName: "office.mp3", circleColor: nil)
+        Sound(name: "Train", icon: "train.side.front.car", background: "train.png", fileName: "train.wav", circleColor: nil),
+        Sound(name: "Library", icon: "books.vertical.fill", background: "library.png", fileName: "library.wav", circleColor: nil),
+        Sound(name: "Office", icon: "desktopcomputer", background: "office.png", fileName: "office.wav", circleColor: nil)
         ])
 ]
 

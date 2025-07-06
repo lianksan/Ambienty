@@ -93,7 +93,7 @@ final class SoundPlayer: ObservableObject {
         }
         var info: [String: Any] = [
             MPMediaItemPropertyTitle: sound.name,
-            MPMediaItemPropertyArtist: "RelaxNoise",
+            MPMediaItemPropertyArtist: "MonoNoise",
             MPNowPlayingInfoPropertyPlaybackRate: paused ? 0 : 1
         ]
         if let image = loadBackgroundImage(named: sound.background) {

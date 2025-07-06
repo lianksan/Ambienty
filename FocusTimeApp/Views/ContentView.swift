@@ -14,7 +14,6 @@ struct ContentView: View {
     @StateObject private var soundPlayer = SoundPlayer(sounds: allSounds)
     @State private var isThemesListPresented = false
     @State private var diceRotation = 0.0
-    // Pause state now managed by SoundPlayer
 
     var body: some View {
         ZStack {
