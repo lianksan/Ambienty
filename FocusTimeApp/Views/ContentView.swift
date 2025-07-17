@@ -23,6 +23,7 @@ struct ContentView: View {
                     BackgroundView(fileName: sound.background, isPaused: Binding(get: { soundPlayer.isPaused }, set: { _ in }))
                         .id(sound.background)
                         .ignoresSafeArea()
+                        .clipShape(RoundedCorners(radius: 30, corners: [.bottomLeft, .bottomRight]))
                 }
                 
                 VStack {
@@ -118,6 +119,7 @@ struct ContentView: View {
                 }
             }
         }
+        .background(Color(red: 21/255, green: 21/255, blue: 21/255).ignoresSafeArea())
     }
 
     private var timerSection: some View {
@@ -219,6 +221,18 @@ struct BackgroundView: View {
         }
         if let image = UIImage(named: fileName) { return image }
         return nil
+    }
+}
+
+struct RoundedCorners: Shape {
+    var radius: CGFloat = .infinity
+    var corners: UIRectCorner = .allCorners
+
+    func path(in rect: CGRect) -> Path {
+        let path = UIBezierPath(roundedRect: rect,
+                                byRoundingCorners: corners,
+                                cornerRadii: CGSize(width: radius, height: radius))
+        return Path(path.cgPath)
     }
 }
 
