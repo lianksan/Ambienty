@@ -8,7 +8,6 @@
 import SwiftUI
 import AVKit
 
-
 struct ContentView: View {
 
     @StateObject private var soundPlayer = SoundPlayer(sounds: allSounds)
@@ -16,99 +15,104 @@ struct ContentView: View {
     @State private var diceRotation = 0.0
 
     var body: some View {
-        ZStack {
-            if let sound = soundPlayer.currentSound {
-                BackgroundView(fileName: sound.background, isPaused: Binding(get: { soundPlayer.isPaused }, set: { _ in }))
-                    .id(sound.background)
-                    .ignoresSafeArea()
-            }
-            
-            VStack {
-                Spacer()
+        VStack {
+            ZStack {
                 if let sound = soundPlayer.currentSound {
-                    VStack(spacing: 24) {
-                        
-                        VStack(spacing: 4) {
-                            if let icon = sound.icon {
-                                Image(systemName: icon)
-                            } else if let color = sound.circleColor {
-                                Circle()
-                                    .stroke(color.opacity(0.3), lineWidth: 16)
-                                    .fill(color)
-                                    .frame(width: 28, height: 28)
-                                    .padding(.bottom, 6)
-                            }
-                            Text(sound.name)
-                        }
-                        .font(.system(size: 40))
-                        .fontWeight(.bold)
-                        .foregroundStyle(.white)
-                        
-                        HStack(spacing: 8) {
-                            Button(action: {
-                                if soundPlayer.isPaused {
-                                    soundPlayer.resume()
-                                } else {
-                                    soundPlayer.pause()
+                    BackgroundView(fileName: sound.background, isPaused: Binding(get: { soundPlayer.isPaused }, set: { _ in }))
+                        .id(sound.background)
+                        .ignoresSafeArea()
+                }
+                
+                VStack {
+                    Spacer()
+                    if let sound = soundPlayer.currentSound {
+                        VStack(spacing: 24) {
+                            
+                            VStack(spacing: 4) {
+                                if let icon = sound.icon {
+                                    Image(systemName: icon)
+                                } else if let color = sound.circleColor {
+                                    Circle()
+                                        .stroke(color.opacity(0.3), lineWidth: 16)
+                                        .fill(color)
+                                        .frame(width: 28, height: 28)
+                                        .padding(.bottom, 6)
                                 }
-                            }) {
-                                Image(systemName: "pause.fill")
+                                Text(sound.name)
                             }
-                            .buttonStyle(PrimaryButtonStyle(horPadding: 0, isOn: soundPlayer.isPaused))
-
-                            Button(action: {
-                                isThemesListPresented = true
-                            }) {
-                                HStack(spacing: 6) {
-                                    Image(systemName: "music.note.list")
-                                    Text("Sounds")
+                            .font(.system(size: 40))
+                            .fontWeight(.bold)
+                            .foregroundStyle(.white)
+                            
+                            HStack(spacing: 8) {
+                                Button(action: {
+                                    if soundPlayer.isPaused {
+                                        soundPlayer.resume()
+                                    } else {
+                                        soundPlayer.pause()
+                                    }
+                                }) {
+                                    Image(systemName: "pause.fill")
                                 }
-                            }
-                            .sheet(isPresented: $isThemesListPresented) {
-                                SoundSelectionView(groups: appSoundGroups,
-                                                   selectedSound: Binding(
-                                                    get: { soundPlayer.currentSound },
-                                                    set: { if let s = $0 {
-                                                        if soundPlayer.isPaused {
-                                                            soundPlayer.resume()
-                                                        }
-                                                        soundPlayer.play(sound: s)
-                                                    }})) {
-                                                        newSound in
+                                .buttonStyle(PrimaryButtonStyle(horPadding: 0, isOn: soundPlayer.isPaused))
+                                
+                                Button(action: {
+                                    isThemesListPresented = true
+                                }) {
+                                    HStack(spacing: 6) {
+                                        Image(systemName: "music.note.list")
+                                        Text("Sounds")
+                                    }
+                                }
+                                .sheet(isPresented: $isThemesListPresented) {
+                                    SoundSelectionView(groups: appSoundGroups,
+                                                       selectedSound: Binding(
+                                                        get: { soundPlayer.currentSound },
+                                                        set: { if let s = $0 {
+                                                            if soundPlayer.isPaused {
+                                                                soundPlayer.resume()
+                                                            }
+                                                            soundPlayer.play(sound: s)
+                                                        }})) {
+                                                            newSound in
                                                             if soundPlayer.isPaused {
                                                                 soundPlayer.resume()
                                                             }
                                                             soundPlayer.play(sound: newSound)
-                                                    }
-                                                    .presentationDetents([.large])
-                                                    .presentationDragIndicator(.visible)
-                            }
-                            .buttonStyle(PrimaryButtonStyle(horPadding: 24, isOn: false))
-
-                            Button(action: {
-                                withAnimation(.easeInOut(duration: 0.6)) {
-                                    diceRotation += 360
+                                                        }
+                                                        .presentationDetents([.large])
+                                                        .presentationDragIndicator(.visible)
                                 }
-                                if soundPlayer.isPaused {
-                                    soundPlayer.resume()
+                                .buttonStyle(PrimaryButtonStyle(horPadding: 24, isOn: false))
+                                
+                                Button(action: {
+                                    withAnimation(.easeInOut(duration: 0.6)) {
+                                        diceRotation += 360
+                                    }
+                                    if soundPlayer.isPaused {
+                                        soundPlayer.resume()
+                                    }
+                                    soundPlayer.playRandom()
+                                }) {
+                                    Image(systemName: "die.face.5.fill")
+                                        .rotationEffect(.degrees(diceRotation))
                                 }
-                                soundPlayer.playRandom()
-                            }) {
-                                Image(systemName: "die.face.5.fill")
-                                    .rotationEffect(.degrees(diceRotation))
+                                .buttonStyle(PrimaryButtonStyle(horPadding: 0, isOn: false))
                             }
-                            .buttonStyle(PrimaryButtonStyle(horPadding: 0, isOn: false))
                         }
+                        .padding(.bottom, 32)
                     }
-                    .padding(.bottom, 32)
                 }
             }
+            Text("Timer is here")
         }
         .task {
             soundPlayer.playRandom()
         }
     }
 }
+
+// MARK: - Button
 
 struct PrimaryButtonStyle: ButtonStyle {
     let horPadding: Int
@@ -132,7 +136,7 @@ struct PrimaryButtonStyle: ButtonStyle {
 }
 
 
-// BACKGROUND
+// MARK: - Background
 
 struct BackgroundView: View {
     let fileName: String
@@ -140,29 +144,13 @@ struct BackgroundView: View {
 
     var body: some View {
         Group {
-            if let url = videoURL {
-                LoopingVideoPlayer(url: url, isPaused: $isPaused)
-                    .id(url)
-            } else if let image = image {
+            if let image = image {
                 Image(uiImage: image)
                     .resizable()
                     .scaledToFill()
             }
         }
         .saturation(isPaused ? 0.5 : 1)
-    }
-
-    private var videoURL: URL? {
-        guard fileName.lowercased().hasSuffix(".mp4") else { return nil }
-        let base = (fileName as NSString).deletingPathExtension
-        let ext = (fileName as NSString).pathExtension
-        if let url = Bundle.main.url(forResource: base, withExtension: ext, subdirectory: "Backgrounds") {
-            return url
-        }
-        if let url = Bundle.main.url(forResource: base, withExtension: ext) {
-            return url
-        }
-        return Bundle.main.url(forResource: "Backgrounds/" + base, withExtension: ext)
     }
 
     private var image: UIImage? {
@@ -180,42 +168,6 @@ struct BackgroundView: View {
         }
         if let image = UIImage(named: fileName) { return image }
         return nil
-    }
-}
-
-struct LoopingVideoPlayer: View {
-    let url: URL
-    @Binding var isPaused: Bool
-    @State private var player: AVQueuePlayer?
-    @State private var looper: AVPlayerLooper?
-
-    var body: some View {
-        VideoPlayer(player: player)
-            .onAppear {
-                if player == nil {
-                    let item = AVPlayerItem(url: url)
-                    let queue = AVQueuePlayer(playerItem: item)
-                    looper = AVPlayerLooper(player: queue, templateItem: item)
-                    player = queue
-                    if !isPaused {
-                        queue.play()
-                    }
-                }
-            }
-            .onChange(of: isPaused) {
-                if isPaused {
-                    player?.pause()
-                } else {
-                    player?.play()
-                }
-            }
-            .onDisappear {
-                player?.pause()
-                player = nil
-                looper = nil
-            }
-            .disabled(true)
-            .scaledToFill()
     }
 }
 
