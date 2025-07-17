@@ -7,12 +7,14 @@
 
 import SwiftUI
 import AVKit
+import WrappingHStack
 
 struct ContentView: View {
 
     @StateObject private var soundPlayer = SoundPlayer(sounds: allSounds)
     @State private var isThemesListPresented = false
     @State private var diceRotation = 0.0
+    @StateObject private var timer = CountdownTimer()
 
     var body: some View {
         VStack {
@@ -104,10 +106,58 @@ struct ContentView: View {
                     }
                 }
             }
-            Text("Timer is here")
+            timerSection
         }
         .task {
             soundPlayer.playRandom()
+        }
+        .onAppear {
+            timer.onFinish = {
+                if !soundPlayer.isPaused {
+                    soundPlayer.pause()
+                }
+            }
+        }
+    }
+
+    private var timerSection: some View {
+        VStack {
+            if let remaining = timer.remaining {
+                HStack(spacing: 12) {
+                    Text(remaining.timerString)
+                        .font(.system(size: 20, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .monospacedDigit()
+                    Button("+30m") {
+                        timer.add(seconds: 1800)
+                    }
+                    .buttonStyle(PrimaryButtonStyle(horPadding: 20, isOn: false))
+                    Button(action: { timer.cancel() }) {
+                        Image(systemName: "xmark")
+                    }
+                    .buttonStyle(PrimaryButtonStyle(horPadding: 0, isOn: false))
+                }
+                .padding(.vertical, 16)
+            } else {
+                let options: [(String, Int)] = [
+                    ("5m", 5 * 60),
+                    ("15m", 15 * 60),
+                    ("30m", 30 * 60),
+                    ("1h", 60 * 60),
+                    ("1.5h", 90 * 60),
+                    ("3h", 180 * 60),
+                    ("6h", 360 * 60)
+                ]
+                WrappingHStack(alignment: .center) {
+                    ForEach(options, id: \.1) { option in
+                        Button(option.0) {
+                            timer.start(seconds: option.1)
+                        }
+                        .buttonStyle(PrimaryButtonStyle(horPadding: 20, isOn: false))
+                    }
+                }
+                .padding(.vertical, 16)
+            }
         }
     }
 }
@@ -152,6 +202,7 @@ struct BackgroundView: View {
         }
         .saturation(isPaused ? 0.5 : 1)
     }
+
 
     private var image: UIImage? {
         guard !fileName.lowercased().hasSuffix(".mp4") else { return nil }
