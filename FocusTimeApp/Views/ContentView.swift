@@ -104,15 +104,14 @@ struct ContentView: View {
                                 .buttonStyle(PrimaryButtonStyle(horPadding: 0, isOn: false))
                             }
                         }
-                        .padding(.bottom, 32)
+                        .padding(.bottom, 44)
                     }
                 }
             }
             timerSection
-                .padding(.top, 24)
+                .padding(.top, 28)
                 .padding(.bottom, 8)
                 .padding(.horizontal, 20)
-                .animation(.easeInOut(duration: 0.35), value: timer.remaining)
         }
         .task {
             soundPlayer.playRandom()
@@ -158,7 +157,6 @@ struct ContentView: View {
                         ))
                     }
                 }
-                .transition(.move(edge: .top).combined(with: .opacity)) // ⬅️
             } else {
                 VStack(spacing: 12) {
                     Text("Automatically pause after:")
@@ -185,7 +183,6 @@ struct ContentView: View {
                         }
                     }
                 }
-                .transition(.move(edge: .bottom).combined(with: .opacity)) // ⬅️
             }
         }
     }
