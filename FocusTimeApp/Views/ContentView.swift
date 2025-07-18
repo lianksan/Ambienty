@@ -17,11 +17,13 @@ struct ContentView: View {
     @StateObject private var timer = CountdownTimer()
 
     var body: some View {
-        VStack {
+        VStack(spacing: 0) {
             ZStack {
                 if let sound = soundPlayer.currentSound {
                     BackgroundView(fileName: sound.background, isPaused: Binding(get: { soundPlayer.isPaused }, set: { _ in }))
                         .id(sound.background)
+                        .frame(width: UIScreen.main.bounds.width)
+                        .clipShape(RoundedCorners(radius: 40, corners: [.bottomLeft, .bottomRight]))
                         .ignoresSafeArea()
                 }
                 
@@ -107,6 +109,10 @@ struct ContentView: View {
                 }
             }
             timerSection
+                .padding(.top, 24)
+                .padding(.bottom, 8)
+                .padding(.horizontal, 20)
+                .animation(.easeInOut(duration: 0.35), value: timer.remaining)
         }
         .task {
             soundPlayer.playRandom()
@@ -118,51 +124,74 @@ struct ContentView: View {
                 }
             }
         }
+        .background(Color(red: 21/255, green: 21/255, blue: 21/255).ignoresSafeArea())
     }
 
     private var timerSection: some View {
         VStack {
             if let remaining = timer.remaining {
-                HStack(spacing: 12) {
-                    Text(remaining.timerString)
-                        .font(.system(size: 20, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .monospacedDigit()
-                    Button("+30m") {
-                        timer.add(seconds: 1800)
-                    }
-                    .buttonStyle(PrimaryButtonStyle(horPadding: 20, isOn: false))
-                    Button(action: { timer.cancel() }) {
-                        Image(systemName: "xmark")
-                    }
-                    .buttonStyle(PrimaryButtonStyle(horPadding: 0, isOn: false))
-                }
-                .padding(.vertical, 16)
-            } else {
-                let options: [(String, Int)] = [
-                    ("5m", 5 * 60),
-                    ("15m", 15 * 60),
-                    ("30m", 30 * 60),
-                    ("1h", 60 * 60),
-                    ("1.5h", 90 * 60),
-                    ("3h", 180 * 60),
-                    ("6h", 360 * 60)
-                ]
-                WrappingHStack(alignment: .center) {
-                    ForEach(options, id: \.1) { option in
-                        Button(option.0) {
-                            timer.start(seconds: option.1)
+                VStack(spacing: 12) {
+                    Text("The sound will be paused in")
+                        .font(.system(size: 16, weight: .regular))
+                        .foregroundStyle(.white.opacity(0.6))
+                    Rectangle()
+                        .frame(height: 1)
+                        .foregroundColor(.white.opacity(0.08))
+                    HStack(spacing: 6) {
+                        Text(remaining.timerString)
+                            .font(.system(size: 36, weight: .medium))
+                            .foregroundStyle(.white.opacity(0.8))
+                            .monospacedDigit()
+                            .padding(.trailing, 6)
+                            .animation(nil, value: remaining)
+                        Button("+30m") {
+                            timer.add(seconds: 1800)
                         }
-                        .buttonStyle(PrimaryButtonStyle(horPadding: 20, isOn: false))
+                        .buttonStyle(SecondaryButtonStyle())
+                        Button(action: { timer.cancel() }) {
+                            Image(systemName: "xmark")
+                        }
+                        .buttonStyle(SecondaryButtonStyle(
+                            foregroundColor: Color.red.opacity(0.9),
+                            backgroundColor: Color.red.opacity(0.1),
+                            isCircleType: true
+                        ))
                     }
                 }
-                .padding(.vertical, 16)
+                .transition(.move(edge: .top).combined(with: .opacity)) // ⬅️
+            } else {
+                VStack(spacing: 12) {
+                    Text("Automatically pause after:")
+                        .font(.system(size: 16, weight: .regular))
+                        .foregroundStyle(.white.opacity(0.6))
+                    Rectangle()
+                        .frame(height: 1)
+                        .foregroundColor(.white.opacity(0.08))
+                    let options: [(String, Int)] = [
+                        ("5m", 5 * 60),
+                        ("15m", 15 * 60),
+                        ("30m", 30 * 60),
+                        ("1h", 60 * 60),
+                        ("1.5h", 90 * 60),
+                        ("3h", 180 * 60),
+                        ("6h", 360 * 60)
+                    ]
+                    WrappingHStack(alignment: .center, horizontalSpacing: 6, verticalSpacing: 6) {
+                        ForEach(options, id: \.1) { option in
+                            Button(option.0) {
+                                timer.start(seconds: option.1)
+                            }
+                            .buttonStyle(SecondaryButtonStyle())
+                        }
+                    }
+                }
+                .transition(.move(edge: .bottom).combined(with: .opacity)) // ⬅️
             }
         }
     }
 }
 
-// MARK: - Button
+// MARK: - Buttons
 
 struct PrimaryButtonStyle: ButtonStyle {
     let horPadding: Int
@@ -180,6 +209,23 @@ struct PrimaryButtonStyle: ButtonStyle {
                     .stroke(Color.white.opacity(0.3), lineWidth: 0.5)
             )
             .shadow(color: .black.opacity(isOn ? 0 : 0.1), radius: 8, x: 0, y: 4)
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .opacity(configuration.isPressed ? 0.8 : 1)
+    }
+}
+
+struct SecondaryButtonStyle: ButtonStyle {
+    var foregroundColor: Color = Color.white.opacity(0.9)
+    var backgroundColor: Color = Color.white.opacity(0.05)
+    var isCircleType: Bool = false
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 18, weight: .medium))
+            .foregroundStyle(foregroundColor)
+            .frame(height: 48)
+            .frame(width: isCircleType ? 48 : nil)
+            .padding(.horizontal, isCircleType ? 0 : 20)
+            .background(backgroundColor, in: RoundedRectangle(cornerRadius: 40, style: .continuous))
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .opacity(configuration.isPressed ? 0.8 : 1)
     }
@@ -219,6 +265,18 @@ struct BackgroundView: View {
         }
         if let image = UIImage(named: fileName) { return image }
         return nil
+    }
+}
+
+struct RoundedCorners: Shape {
+    var radius: CGFloat = .infinity
+    var corners: UIRectCorner = .allCorners
+
+    func path(in rect: CGRect) -> Path {
+        let path = UIBezierPath(roundedRect: rect,
+                                byRoundingCorners: corners,
+                                cornerRadii: CGSize(width: radius, height: radius))
+        return Path(path.cgPath)
     }
 }
 
