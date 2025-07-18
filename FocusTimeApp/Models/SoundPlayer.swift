@@ -8,10 +8,12 @@ final class SoundPlayer: ObservableObject {
     @Published private(set) var isPaused: Bool = true
     private var audioPlayer: AVAudioPlayer?
     private let sounds: [Sound]
+    private let resourceManager: OnDemandResourceManager
     private let commandCenter = MPRemoteCommandCenter.shared()
 
-    init(sounds: [Sound]) {
+    init(sounds: [Sound], resourceManager: OnDemandResourceManager) {
         self.sounds = sounds
+        self.resourceManager = resourceManager
         do {
             try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
             try AVAudioSession.sharedInstance().setActive(true)
@@ -58,6 +60,13 @@ final class SoundPlayer: ObservableObject {
 
     func play(sound: Sound) {
         if currentSound == sound { return }
+        resourceManager.requestResources(for: sound) { [weak self] success in
+            guard success, let self = self else { return }
+            self.startPlaying(sound: sound)
+        }
+    }
+
+    private func startPlaying(sound: Sound) {
         currentSound = sound
         guard let url = Bundle.main.url(forResource: sound.fileName, withExtension: nil) else {
             print("Sound file \(sound.fileName) not found")

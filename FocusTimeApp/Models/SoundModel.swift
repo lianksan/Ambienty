@@ -8,6 +8,8 @@ struct Sound: Identifiable, Equatable {
     let background: String
     let fileName: String
     let circleColor: Color?
+    /// Tag used for Apple On-Demand Resources. `nil` means the resource is bundled.
+    let odrTag: String?
 }
 
 struct SoundGroup: Identifiable {

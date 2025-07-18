@@ -11,10 +11,17 @@ import WrappingHStack
 
 struct ContentView: View {
 
-    @StateObject private var soundPlayer = SoundPlayer(sounds: allSounds)
+    @StateObject private var resourceManager: OnDemandResourceManager
+    @StateObject private var soundPlayer: SoundPlayer
     @State private var isThemesListPresented = false
     @State private var diceRotation = 0.0
     @StateObject private var timer = CountdownTimer()
+
+    init() {
+        let manager = OnDemandResourceManager(sounds: allSounds)
+        _resourceManager = StateObject(wrappedValue: manager)
+        _soundPlayer = StateObject(wrappedValue: SoundPlayer(sounds: allSounds, resourceManager: manager))
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -86,6 +93,7 @@ struct ContentView: View {
                                                         }
                                                         .presentationDetents([.large])
                                                         .presentationDragIndicator(.visible)
+                                        .environmentObject(resourceManager)
                                 }
                                 .buttonStyle(PrimaryButtonStyle(horPadding: 24, isOn: false))
                                 

@@ -5,11 +5,11 @@ struct SoundButton: View {
     let sound: Sound
     let isSelected: Bool
     var action: () -> Void
+    @EnvironmentObject private var resourceManager: OnDemandResourceManager
+    @State private var dashPhase: CGFloat = 0
 
     var body: some View {
-        Button(action: {
-            action()
-        }) {
+        Button(action: buttonAction) {
             HStack(spacing: 8) {
                 if let icon = sound.icon {
                     Image(systemName: icon)
@@ -25,8 +25,56 @@ struct SoundButton: View {
             .foregroundStyle(isSelected ? .black : .white)
             .padding(.horizontal, 20)
             .padding(.vertical, 14)
-            .background(isSelected ? Color.white : Color.white.opacity(0.05))
+            .background(backgroundColor)
             .cornerRadius(40)
+            .overlay(borderOverlay)
+        }
+        .contextMenu {
+            if resourceManager.state(for: sound) == .downloaded {
+                Button("Remove", role: .destructive) {
+                    resourceManager.removeResources(for: sound)
+                }
+            }
+        }
+    }
+
+    private var backgroundColor: Color {
+        let state = resourceManager.state(for: sound)
+        if state == .notDownloaded || state == .downloading {
+            return Color.clear
+        }
+        return isSelected ? Color.white : Color.white.opacity(0.05)
+    }
+
+    private var borderOverlay: some View {
+        let state = resourceManager.state(for: sound)
+        return Group {
+            if state == .notDownloaded || state == .downloading {
+                RoundedRectangle(cornerRadius: 40)
+                    .stroke(style: StrokeStyle(lineWidth: 2, dash: [6], dashPhase: dashPhase))
+                    .foregroundColor(.white.opacity(0.7))
+                    .onAppear {
+                        if state == .downloading {
+                            withAnimation(.linear(duration: 1).repeatForever(autoreverses: false)) {
+                                dashPhase -= 12
+                            }
+                        }
+                    }
+            }
+        }
+    }
+
+    private func buttonAction() {
+        let state = resourceManager.state(for: sound)
+        switch state {
+        case .bundled, .downloaded:
+            action()
+        case .notDownloaded:
+            resourceManager.requestResources(for: sound) { success in
+                if success { action() }
+            }
+        case .downloading:
+            break
         }
     }
 }
@@ -35,6 +83,7 @@ struct SoundGroupView: View {
     let group: SoundGroup
     @Binding var selectedSound: Sound?
     let onSelect: (Sound) -> Void
+    @EnvironmentObject private var resourceManager: OnDemandResourceManager
 
     var body: some View {
         VStack(spacing: 28) {
@@ -53,6 +102,7 @@ struct SoundGroupView: View {
                             selectedSound = sound
                             onSelect(sound)
                         }
+                        .environmentObject(resourceManager)
                     }
                 }
             }
@@ -64,6 +114,7 @@ struct SoundSelectionView: View {
     let groups: [SoundGroup]
     @Binding var selectedSound: Sound?
     var onSelect: (Sound) -> Void
+    @EnvironmentObject private var resourceManager: OnDemandResourceManager
 
     var body: some View {
         ZStack {
@@ -76,6 +127,7 @@ struct SoundSelectionView: View {
                         SoundGroupView(group: group,
                                        selectedSound: $selectedSound,
                                        onSelect: onSelect)
+                            .environmentObject(resourceManager)
                     }
                     Color.clear
                         .frame(width: 32, height: 32)
@@ -101,4 +153,5 @@ struct SoundSelectionView: View {
 
 #Preview {
     SoundSelectionView(groups: appSoundGroups, selectedSound: .constant(nil)) { _ in }
+        .environmentObject(OnDemandResourceManager(sounds: allSounds))
 }
