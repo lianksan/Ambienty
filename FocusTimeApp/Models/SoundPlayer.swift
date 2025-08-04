@@ -68,7 +68,14 @@ final class SoundPlayer: ObservableObject {
 
     private func startPlaying(sound: Sound) {
         currentSound = sound
-        guard let url = Bundle.main.url(forResource: sound.fileName, withExtension: nil) else {
+        let base = (sound.fileName as NSString).deletingPathExtension
+        let ext = (sound.fileName as NSString).pathExtension
+        let candidates: [URL?] = [
+            Bundle.main.url(forResource: base, withExtension: ext),
+            Bundle.main.url(forResource: base, withExtension: ext, subdirectory: "Sounds"),
+            Bundle.main.url(forResource: "Sounds/" + base, withExtension: ext)
+        ]
+        guard let url = candidates.compactMap({ $0 }).first else {
             print("Sound file \(sound.fileName) not found")
             return
         }
