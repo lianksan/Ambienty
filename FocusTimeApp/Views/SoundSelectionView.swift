@@ -49,9 +49,33 @@ struct SoundButton: View {
     private var borderOverlay: some View {
         let state = resourceManager.state(for: sound)
         return Group {
-            if state == .notDownloaded || state == .downloading {
+//            if state == .notDownloaded || state == .downloading {
+//                RoundedRectangle(cornerRadius: 40)
+//                    .stroke(style: StrokeStyle(lineWidth: 2, dash: [8, 4], dashPhase: dashPhase))
+//                    .foregroundColor(.white.opacity(0.3))
+//                    .onAppear {
+//                        if state == .downloading {
+//                            withAnimation(.linear(duration: 1).repeatForever(autoreverses: false)) {
+//                                dashPhase -= 12
+//                            }
+//                        }
+//                    }
+//            }
+            
+            if state == .notDownloaded {
                 RoundedRectangle(cornerRadius: 40)
-                    .stroke(style: StrokeStyle(lineWidth: 2, dash: [6], dashPhase: dashPhase))
+                    .stroke(style: StrokeStyle(lineWidth: 2, dash: [8, 4], dashPhase: dashPhase))
+                    .foregroundColor(.white.opacity(0.3))
+                    .onAppear {
+                        if state == .downloading {
+                            withAnimation(.linear(duration: 1).repeatForever(autoreverses: false)) {
+                                dashPhase -= 12
+                            }
+                        }
+                    }
+            } else if state == .downloading {
+                RoundedRectangle(cornerRadius: 40)
+                    .stroke(style: StrokeStyle(lineWidth: 2, dash: [12, 4], dashPhase: dashPhase))
                     .foregroundColor(.white.opacity(0.7))
                     .onAppear {
                         if state == .downloading {
