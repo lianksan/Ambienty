@@ -24,14 +24,18 @@ final class SoundPlayer: ObservableObject {
     }
 
     func playRandom() {
-        guard !sounds.isEmpty else { return }
-        if sounds.count == 1 {
-            play(sound: sounds[0])
+        let available = sounds.filter { sound in
+            let state = resourceManager.state(for: sound)
+            return state == .bundled || state == .downloaded
+        }
+        guard !available.isEmpty else { return }
+        if available.count == 1 {
+            play(sound: available[0])
             return
         }
-        var random = sounds.randomElement()!
-        while random == currentSound {
-            random = sounds.randomElement()!
+        var random = available.randomElement()!
+        while available.count > 1 && random == currentSound {
+            random = available.randomElement()!
         }
         play(sound: random)
     }
