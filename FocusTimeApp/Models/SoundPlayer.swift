@@ -59,12 +59,16 @@ final class SoundPlayer: ObservableObject {
     func play(sound: Sound) {
         if currentSound == sound { return }
         currentSound = sound
-        guard let url = Bundle.main.url(forResource: sound.fileName, withExtension: nil) else {
-            print("Sound file \(sound.fileName) not found")
-            return
-        }
+        let baseName = (sound.fileName as NSString).deletingPathExtension
         do {
-            audioPlayer = try AVAudioPlayer(contentsOf: url)
+            if let url = Bundle.main.url(forResource: sound.fileName, withExtension: nil) {
+                audioPlayer = try AVAudioPlayer(contentsOf: url)
+            } else if let asset = NSDataAsset(name: baseName) ?? NSDataAsset(name: sound.fileName) {
+                audioPlayer = try AVAudioPlayer(data: asset.data)
+            } else {
+                print("Sound file \(sound.fileName) not found")
+                return
+            }
             audioPlayer?.numberOfLoops = -1
             audioPlayer?.play()
             isPaused = false
