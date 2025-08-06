@@ -76,24 +76,32 @@ struct ContentView: View {
                                     }
                                 }
                                 .sheet(isPresented: $isThemesListPresented) {
-                                    SoundSelectionView(groups: appSoundGroups,
-                                                       selectedSound: Binding(
-                                                        get: { soundPlayer.currentSound },
-                                                        set: { if let s = $0 {
-                                                            if soundPlayer.isPaused {
-                                                                soundPlayer.resume()
-                                                            }
-                                                            soundPlayer.play(sound: s)
-                                                        }})) {
-                                                            newSound in
-                                                            if soundPlayer.isPaused {
-                                                                soundPlayer.resume()
-                                                            }
-                                                            soundPlayer.play(sound: newSound)
-                                                        }
-                                                        .presentationDetents([.large])
-                                                        .presentationDragIndicator(.visible)
-                                        .environmentObject(resourceManager)
+                                    SoundSelectionView(
+                                        groups: appSoundGroups,
+                                        selectedSound: Binding(
+                                            get: { soundPlayer.currentSound },
+                                            set: { if let s = $0 {
+                                                if soundPlayer.isPaused {
+                                                    soundPlayer.resume()
+                                                }
+                                                soundPlayer.play(sound: s)
+                                            }}
+                                        ),
+                                        onSelect: { newSound in
+                                            if soundPlayer.isPaused {
+                                                soundPlayer.resume()
+                                            }
+                                            soundPlayer.play(sound: newSound)
+                                        },
+                                        onRemove: { removedSound in
+                                            if soundPlayer.currentSound == removedSound {
+                                                soundPlayer.playRandom()
+                                            }
+                                        }
+                                    )
+                                    .presentationDetents([.large])
+                                    .presentationDragIndicator(.visible)
+                                    .environmentObject(resourceManager)
                                 }
                                 .buttonStyle(PrimaryButtonStyle(horPadding: 24, isOn: false))
                                 
