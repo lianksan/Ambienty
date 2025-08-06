@@ -97,8 +97,12 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
 				KnownAssetTags = (
+					gray,
+					library,
 					ocean,
+					office,
 					waterfall,
+					white,
 				);
 				LastSwiftUpdateCheck = 1640;
 				LastUpgradeCheck = 1640;

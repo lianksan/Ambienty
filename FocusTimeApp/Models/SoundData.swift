@@ -4,10 +4,8 @@ import SwiftUI
 let appSoundGroups: [SoundGroup] = [
     SoundGroup(title: "Monotone Noises", sounds: [
         Sound(name: "Brown", icon: nil, background: "brown.png", fileName: "brown.wav", circleColor: .brown, odrTag: nil),
-        Sound(name: "White", icon: nil, background: "white.png", fileName: "white.wav", circleColor: .white, odrTag: nil),
-        Sound(name: "Gray", icon: nil, background: "gray.png", fileName: "gray.wav", circleColor: .gray, odrTag: "gray"),
-        Sound(name: "Blue", icon: nil, background: "blue.png", fileName: "blue.wav", circleColor: .blue, odrTag: "blue"),
-        Sound(name: "Pink", icon: nil, background: "pink.png", fileName: "pink.wav", circleColor: .pink, odrTag: "pink")
+        Sound(name: "White", icon: nil, background: "white.png", fileName: "white.wav", circleColor: .white, odrTag: "white"),
+        Sound(name: "Gray", icon: nil, background: "gray.png", fileName: "gray.wav", circleColor: .gray, odrTag: "gray")
         ]),
     SoundGroup(title: "Nature Sounds", sounds: [
         Sound(name: "Campfire", icon: "flame.fill", background: "campfire.png", fileName: "campfire.wav", circleColor: nil, odrTag: nil),
