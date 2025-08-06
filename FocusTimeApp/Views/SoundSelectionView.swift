@@ -49,19 +49,6 @@ struct SoundButton: View {
     private var borderOverlay: some View {
         let state = resourceManager.state(for: sound)
         return Group {
-//            if state == .notDownloaded || state == .downloading {
-//                RoundedRectangle(cornerRadius: 40)
-//                    .stroke(style: StrokeStyle(lineWidth: 2, dash: [8, 4], dashPhase: dashPhase))
-//                    .foregroundColor(.white.opacity(0.3))
-//                    .onAppear {
-//                        if state == .downloading {
-//                            withAnimation(.linear(duration: 1).repeatForever(autoreverses: false)) {
-//                                dashPhase -= 12
-//                            }
-//                        }
-//                    }
-//            }
-            
             if state == .notDownloaded {
                 RoundedRectangle(cornerRadius: 40)
                     .stroke(style: StrokeStyle(lineWidth: 2, dash: [8, 4], dashPhase: dashPhase))
@@ -108,6 +95,8 @@ struct SoundGroupView: View {
     @Binding var selectedSound: Sound?
     let onSelect: (Sound) -> Void
     @EnvironmentObject private var resourceManager: OnDemandResourceManager
+    
+    @State private var refresh = false
 
     var body: some View {
         VStack(spacing: 28) {
@@ -118,7 +107,7 @@ struct SoundGroupView: View {
                     .frame(maxWidth: .infinity, alignment: .center)
                     .padding(.bottom, 14)
                     .padding(.top, 40)
-
+                
                 WrappingHStack(alignment: .center) {
                     ForEach(group.sounds) { sound in
                         SoundButton(sound: sound,
@@ -126,10 +115,16 @@ struct SoundGroupView: View {
                             selectedSound = sound
                             onSelect(sound)
                         }
-                        .environmentObject(resourceManager)
+                                    .environmentObject(resourceManager)
                     }
                 }
             }
+#if DEBUG
+            ODRDebugPanel(sounds: group.sounds, resourceManager: resourceManager)
+#endif
+        }
+        .onReceive(Timer.publish(every: 1, on: .main, in: .common).autoconnect()) { _ in
+            refresh.toggle()
         }
     }
 }

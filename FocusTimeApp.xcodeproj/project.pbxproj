@@ -17,6 +17,12 @@
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
 		62A355902E0AC77800E3F17A /* Exceptions for "FocusTimeApp" folder in "FocusTimeApp" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			assetTagsByRelativePath = {
+				Images/ocean.png = (ocean, );
+				Images/waterfall.png = (waterfall, );
+				Sounds/ocean.wav = (ocean, );
+				Sounds/waterfall.wav = (waterfall, );
+			};
 			membershipExceptions = (
 				Info.plist,
 			);
