@@ -72,7 +72,7 @@ struct ContentView: View {
                                 }) {
                                     HStack(spacing: 6) {
                                         Image(systemName: "music.note.list")
-                                        Text("Sounds")
+                                        Text("All Sounds")
                                     }
                                 }
                                 .sheet(isPresented: $isThemesListPresented) {
@@ -105,19 +105,19 @@ struct ContentView: View {
                                 }
                                 .buttonStyle(PrimaryButtonStyle(horPadding: 24, isOn: false))
                                 
-                                Button(action: {
-                                    withAnimation(.easeInOut(duration: 0.6)) {
-                                        diceRotation += 360
-                                    }
-                                    if soundPlayer.isPaused {
-                                        soundPlayer.resume()
-                                    }
-                                    soundPlayer.playRandom()
-                                }) {
-                                    Image(systemName: "die.face.5.fill")
-                                        .rotationEffect(.degrees(diceRotation))
-                                }
-                                .buttonStyle(PrimaryButtonStyle(horPadding: 0, isOn: false))
+//                                Button(action: {
+//                                    withAnimation(.easeInOut(duration: 0.6)) {
+//                                        diceRotation += 360
+//                                    }
+//                                    if soundPlayer.isPaused {
+//                                        soundPlayer.resume()
+//                                    }
+//                                    soundPlayer.playRandom()
+//                                }) {
+//                                    Image(systemName: "die.face.5.fill")
+//                                        .rotationEffect(.degrees(diceRotation))
+//                                }
+//                                .buttonStyle(PrimaryButtonStyle(horPadding: 0, isOn: false))
                             }
                         }
                         .padding(.bottom, 44)
