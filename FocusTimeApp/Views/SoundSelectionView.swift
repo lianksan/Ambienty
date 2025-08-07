@@ -33,25 +33,14 @@ struct SoundButton: View {
         } 
         .contextMenu {
             VStack {
-                HStack(spacing: 8) {
-                    Button {
-                        adjustVolume(-0.05)
-                    } label: {
-                        Image(systemName: "minus")
-                    }
-                    Text("\(Int(soundPlayer.volume(for: sound) * 100))%")
-                        .monospacedDigit()
-                        .frame(width: 44)
-                    Button {
-                        adjustVolume(0.05)
-                    } label: {
-                        Image(systemName: "plus")
-                    }
-                }
-                Slider(value: Binding(
-                    get: { Double(soundPlayer.volume(for: sound)) },
-                    set: { soundPlayer.setVolume(Float($0), for: sound) }
-                ), in: 0...1)
+                Text("Volume: \(Int(soundPlayer.volume(for: sound) * 100))%")
+                    .font(.system(size: 24, weight: .regular))
+                    .foregroundStyle(.black)
+                    
+                    Slider(value: Binding(
+                        get: { Double(soundPlayer.volume(for: sound)) },
+                        set: { soundPlayer.setVolume(Float($0), for: sound) }
+                    ), in: 0...1)
                 if resourceManager.state(for: sound) == .downloaded {
                     Button("Remove", role: .destructive) {
                         resourceManager.removeResources(for: sound)
