@@ -26,7 +26,7 @@ struct ContentView: View {
     var body: some View {
         VStack(spacing: 0) {
             ZStack {
-                if let sound = soundPlayer.currentSound {
+                if let sound = soundPlayer.displaySound {
                     BackgroundView(fileName: sound.background, isPaused: Binding(get: { soundPlayer.isPaused }, set: { _ in }))
                         .id(sound.background)
                         .frame(width: UIScreen.main.bounds.width)
@@ -36,7 +36,7 @@ struct ContentView: View {
                 
                 VStack {
                     Spacer()
-                    if let sound = soundPlayer.currentSound {
+                    if let sound = soundPlayer.displaySound {
                         VStack(spacing: 24) {
                             
                             VStack(spacing: 4) {
@@ -78,25 +78,20 @@ struct ContentView: View {
                                 .sheet(isPresented: $isThemesListPresented) {
                                     SoundSelectionView(
                                         groups: appSoundGroups,
-                                        selectedSound: Binding(
-                                            get: { soundPlayer.currentSound },
-                                            set: { if let s = $0 {
-                                                if soundPlayer.isPaused {
-                                                    soundPlayer.resume()
-                                                }
-                                                soundPlayer.play(sound: s)
-                                            }}
+                                        selectedSounds: Binding(
+                                            get: { soundPlayer.currentSounds },
+                                            set: { _ in }
                                         ),
-                                        onSelect: { newSound in
-                                            if soundPlayer.isPaused {
-                                                soundPlayer.resume()
+                                        onToggle: { newSound in
+                                            if soundPlayer.currentSounds.contains(newSound) {
+                                                soundPlayer.stop(sound: newSound)
+                                            } else {
+                                                if soundPlayer.isPaused { soundPlayer.resume() }
+                                                soundPlayer.play(sound: newSound)
                                             }
-                                            soundPlayer.play(sound: newSound)
                                         },
                                         onRemove: { removedSound in
-                                            if soundPlayer.currentSound == removedSound {
-                                                soundPlayer.playRandom()
-                                            }
+                                            soundPlayer.stop(sound: removedSound)
                                         }
                                     )
                                     .presentationDetents([.large])

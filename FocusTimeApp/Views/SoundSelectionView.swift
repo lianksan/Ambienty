@@ -94,8 +94,8 @@ struct SoundButton: View {
 
 struct SoundGroupView: View {
     let group: SoundGroup
-    @Binding var selectedSound: Sound?
-    let onSelect: (Sound) -> Void
+    let selectedSounds: [Sound]
+    let onToggle: (Sound) -> Void
     let onRemove: (Sound) -> Void
     @EnvironmentObject private var resourceManager: OnDemandResourceManager
     
@@ -114,9 +114,8 @@ struct SoundGroupView: View {
                 WrappingHStack(alignment: .center) {
                     ForEach(group.sounds) { sound in
                         SoundButton(sound: sound,
-                                    isSelected: sound == selectedSound) {
-                            selectedSound = sound
-                            onSelect(sound)
+                                    isSelected: selectedSounds.contains(sound)) {
+                            onToggle(sound)
                         } onRemove: {
                             onRemove(sound)
                         }
@@ -136,8 +135,8 @@ struct SoundGroupView: View {
 
 struct SoundSelectionView: View {
     let groups: [SoundGroup]
-    @Binding var selectedSound: Sound?
-    var onSelect: (Sound) -> Void
+    @Binding var selectedSounds: [Sound]
+    var onToggle: (Sound) -> Void
     var onRemove: (Sound) -> Void
     @EnvironmentObject private var resourceManager: OnDemandResourceManager
 
@@ -150,8 +149,8 @@ struct SoundSelectionView: View {
                         .frame(width: 16, height: 16)
                     ForEach(groups, id: \.id) { group in
                         SoundGroupView(group: group,
-                                       selectedSound: $selectedSound,
-                                       onSelect: onSelect,
+                                       selectedSounds: selectedSounds,
+                                       onToggle: onToggle,
                                        onRemove: onRemove)
                             .environmentObject(resourceManager)
                     }
@@ -178,6 +177,6 @@ struct SoundSelectionView: View {
 }
 
 #Preview {
-    SoundSelectionView(groups: appSoundGroups, selectedSound: .constant(nil), onSelect: { _ in }, onRemove: { _ in })
+    SoundSelectionView(groups: appSoundGroups, selectedSounds: .constant([]), onToggle: { _ in }, onRemove: { _ in })
         .environmentObject(OnDemandResourceManager(sounds: allSounds))
 }
