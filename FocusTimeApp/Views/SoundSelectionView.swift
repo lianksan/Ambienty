@@ -19,14 +19,14 @@ struct SoundButton: View {
                     Circle()
                         .stroke(Color.black.opacity(isSelected ? 0.1 : 0.0), lineWidth: 3)
                         .fill(color)
-                        .frame(width: 12, height: 12)
+                        .frame(width: 10, height: 10)
                 }
                 Text(sound.name)
             }
-            .font(.system(size: 20, weight: .semibold))
+            .font(.system(size: 18, weight: .medium))
             .foregroundStyle(isSelected ? .black : .white)
-            .padding(.horizontal, 20)
-            .padding(.vertical, 14)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
             .background(backgroundColor)
             .cornerRadius(40)
             .overlay(borderOverlay)
@@ -120,16 +120,14 @@ struct SoundGroupView: View {
     @State private var refresh = false
 
     var body: some View {
-        VStack(spacing: 28) {
-            VStack(spacing: 0) {
+        VStack() {
+            VStack(alignment: .leading, spacing: 0) {
                 Text(group.title)
-                    .font(.system(size: 24, weight: .bold))
+                    .font(.system(size: 22, weight: .bold))
                     .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .padding(.bottom, 14)
-                    .padding(.top, 40)
-                
-                WrappingHStack(alignment: .center) {
+                    .padding(.bottom, 12)
+                    .padding(.top, 28)
+                WrappingHStack(alignment: .leading) {
                     ForEach(group.sounds) { sound in
                         SoundButton(sound: sound,
                                     isSelected: sound == selectedSound) {
@@ -143,12 +141,6 @@ struct SoundGroupView: View {
                     }
                 }
             }
-#if DEBUG
-            ODRDebugPanel(sounds: group.sounds, resourceManager: resourceManager)
-#endif
-        }
-        .onReceive(Timer.publish(every: 1, on: .main, in: .common).autoconnect()) { _ in
-            refresh.toggle()
         }
     }
 }
@@ -182,6 +174,7 @@ struct SoundSelectionView: View {
                         HStack(spacing: 4) {
                             Text("Support the Developer")
                             Image(systemName: "arrow.up.forward")
+                            Spacer()
                         }
                         .padding(.vertical, 12)
                         .font(.system(size: 16, weight: .regular))

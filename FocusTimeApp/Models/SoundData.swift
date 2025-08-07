@@ -16,10 +16,13 @@ let appSoundGroups: [SoundGroup] = [
     SoundGroup(title: "Urban Sounds", sounds: [
         Sound(name: "Train", icon: "train.side.front.car", background: "train.png", fileName: "train.wav", circleColor: nil, odrTag: nil),
         Sound(name: "Library", icon: "books.vertical.fill", background: "library.png", fileName: "library.wav", circleColor: nil, odrTag: "library"),
-        Sound(name: "Office", icon: "desktopcomputer", background: "office.png", fileName: "office.wav", circleColor: nil, odrTag: "office")
+        Sound(name: "Office", icon: "desktopcomputer", background: "office.png", fileName: "office.wav", circleColor: nil, odrTag: "office"),
+        Sound(name: "Helicopter", icon: "heart.fill", background: "mixed.png", fileName: "helicopter.wav", circleColor: nil, odrTag: "helicopter")
         ]),
     SoundGroup(title: "Melodies", sounds: [
-        
+        Sound(name: "Chhh", icon: "heart.fill", background: "mixed.png", fileName: "ambient1.wav", circleColor: nil, odrTag: nil),
+        Sound(name: "Slow", icon: "heart.fill", background: "mixed.png", fileName: "ambient12.wav", circleColor: nil, odrTag: nil),
+        Sound(name: "Chhh", icon: "heart.fill", background: "mixed.png", fileName: "handpan.wav", circleColor: nil, odrTag: nil)
     ])
 ]
 

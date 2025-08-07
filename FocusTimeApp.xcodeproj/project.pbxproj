@@ -24,11 +24,6 @@
 				Images/office.png = (office, );
 				Images/waterfall.png = (waterfall, );
 				Images/white.png = (white, );
-				Sounds/gray.wav = (gray, );
-				Sounds/ocean.wav = (ocean, );
-				Sounds/office.wav = (office, );
-				Sounds/waterfall.wav = (waterfall, );
-				Sounds/white.wav = (white, );
 			};
 			membershipExceptions = (
 				Info.plist,

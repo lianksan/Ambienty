@@ -57,17 +57,6 @@ struct ContentView: View {
                             
                             HStack(spacing: 8) {
                                 Button(action: {
-                                    if soundPlayer.isPaused {
-                                        soundPlayer.resume()
-                                    } else {
-                                        soundPlayer.pause()
-                                    }
-                                }) {
-                                    Image(systemName: "pause.fill")
-                                }
-                                .buttonStyle(PrimaryButtonStyle(horPadding: 0, isOn: soundPlayer.isPaused))
-                                
-                                Button(action: {
                                     isThemesListPresented = true
                                 }) {
                                     HStack(spacing: 6) {
@@ -106,19 +95,16 @@ struct ContentView: View {
                                 }
                                 .buttonStyle(PrimaryButtonStyle(horPadding: 24, isOn: false))
                                 
-//                                Button(action: {
-//                                    withAnimation(.easeInOut(duration: 0.6)) {
-//                                        diceRotation += 360
-//                                    }
-//                                    if soundPlayer.isPaused {
-//                                        soundPlayer.resume()
-//                                    }
-//                                    soundPlayer.playRandom()
-//                                }) {
-//                                    Image(systemName: "die.face.5.fill")
-//                                        .rotationEffect(.degrees(diceRotation))
-//                                }
-//                                .buttonStyle(PrimaryButtonStyle(horPadding: 0, isOn: false))
+                                Button(action: {
+                                    if soundPlayer.isPaused {
+                                        soundPlayer.resume()
+                                    } else {
+                                        soundPlayer.pause()
+                                    }
+                                }) {
+                                    Image(systemName: "pause.fill")
+                                }
+                                .buttonStyle(PrimaryButtonStyle(horPadding: 0, isOn: soundPlayer.isPaused))
                             }
                         }
                         .padding(.bottom, 44)
@@ -184,12 +170,9 @@ struct ContentView: View {
                         .foregroundColor(.white.opacity(0.08))
                     let options: [(String, Int)] = [
                         ("5m", 5 * 60),
-                        ("15m", 15 * 60),
+                        ("10m", 10 * 60),
                         ("30m", 30 * 60),
-                        ("1h", 60 * 60),
-                        ("1.5h", 90 * 60),
-                        ("3h", 180 * 60),
-                        ("6h", 360 * 60)
+                        ("1h", 60 * 60)
                     ]
                     WrappingHStack(alignment: .center, horizontalSpacing: 6, verticalSpacing: 6) {
                         ForEach(options, id: \.1) { option in
@@ -238,7 +221,7 @@ struct SecondaryButtonStyle: ButtonStyle {
             .foregroundStyle(foregroundColor)
             .frame(height: 48)
             .frame(width: isCircleType ? 48 : nil)
-            .padding(.horizontal, isCircleType ? 0 : 20)
+            .padding(.horizontal, isCircleType ? 0 : 16)
             .background(backgroundColor, in: RoundedRectangle(cornerRadius: 40, style: .continuous))
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .opacity(configuration.isPressed ? 0.8 : 1)
