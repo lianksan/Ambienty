@@ -6,6 +6,7 @@ import MediaPlayer
 final class SoundPlayer: ObservableObject {
     @Published private(set) var currentSound: Sound?
     @Published private(set) var isPaused: Bool = true
+    @Published private var volumes: [Sound.ID: Float] = [:]
     private var audioPlayer: AVAudioPlayer?
     private let sounds: [Sound]
     private let resourceManager: OnDemandResourceManager
@@ -86,6 +87,7 @@ final class SoundPlayer: ObservableObject {
         do {
             audioPlayer = try AVAudioPlayer(contentsOf: url)
             audioPlayer?.numberOfLoops = -1
+            audioPlayer?.volume = volumes[sound.id] ?? 1.0
             audioPlayer?.play()
             isPaused = false
             updateNowPlayingInfo(paused: false)
@@ -104,6 +106,17 @@ final class SoundPlayer: ObservableObject {
         audioPlayer?.play()
         isPaused = false
         updateNowPlayingInfo(paused: false)
+    }
+
+    func volume(for sound: Sound) -> Float {
+        volumes[sound.id] ?? 1.0
+    }
+
+    func setVolume(_ volume: Float, for sound: Sound) {
+        volumes[sound.id] = volume
+        if currentSound == sound {
+            audioPlayer?.volume = volume
+        }
     }
 
     private func updateNowPlayingInfo(paused: Bool) {

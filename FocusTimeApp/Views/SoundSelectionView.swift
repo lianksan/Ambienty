@@ -7,6 +7,7 @@ struct SoundButton: View {
     var action: () -> Void
     var onRemove: (() -> Void)? = nil
     @EnvironmentObject private var resourceManager: OnDemandResourceManager
+    @EnvironmentObject private var soundPlayer: SoundPlayer
     @State private var dashPhase: CGFloat = 0
 
     var body: some View {
@@ -31,6 +32,10 @@ struct SoundButton: View {
             .overlay(borderOverlay)
         }
         .contextMenu {
+            Slider(value: Binding(
+                get: { Double(soundPlayer.volume(for: sound)) },
+                set: { soundPlayer.setVolume(Float($0), for: sound) }
+            ), in: 0...1)
             if resourceManager.state(for: sound) == .downloaded {
                 Button("Remove", role: .destructive) {
                     resourceManager.removeResources(for: sound)
@@ -98,6 +103,7 @@ struct SoundGroupView: View {
     let onSelect: (Sound) -> Void
     let onRemove: (Sound) -> Void
     @EnvironmentObject private var resourceManager: OnDemandResourceManager
+    @EnvironmentObject private var soundPlayer: SoundPlayer
     
     @State private var refresh = false
 
@@ -121,6 +127,7 @@ struct SoundGroupView: View {
                             onRemove(sound)
                         }
                                     .environmentObject(resourceManager)
+                                    .environmentObject(soundPlayer)
                     }
                 }
             }
@@ -140,6 +147,7 @@ struct SoundSelectionView: View {
     var onSelect: (Sound) -> Void
     var onRemove: (Sound) -> Void
     @EnvironmentObject private var resourceManager: OnDemandResourceManager
+    @EnvironmentObject private var soundPlayer: SoundPlayer
 
     var body: some View {
         ZStack {
@@ -154,6 +162,7 @@ struct SoundSelectionView: View {
                                        onSelect: onSelect,
                                        onRemove: onRemove)
                             .environmentObject(resourceManager)
+                            .environmentObject(soundPlayer)
                     }
                     Color.clear
                         .frame(width: 32, height: 32)
@@ -178,6 +187,8 @@ struct SoundSelectionView: View {
 }
 
 #Preview {
+    let manager = OnDemandResourceManager(sounds: allSounds)
     SoundSelectionView(groups: appSoundGroups, selectedSound: .constant(nil), onSelect: { _ in }, onRemove: { _ in })
-        .environmentObject(OnDemandResourceManager(sounds: allSounds))
+        .environmentObject(manager)
+        .environmentObject(SoundPlayer(sounds: allSounds, resourceManager: manager))
 }

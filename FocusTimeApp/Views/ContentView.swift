@@ -102,6 +102,7 @@ struct ContentView: View {
                                     .presentationDetents([.large])
                                     .presentationDragIndicator(.visible)
                                     .environmentObject(resourceManager)
+                                    .environmentObject(soundPlayer)
                                 }
                                 .buttonStyle(PrimaryButtonStyle(horPadding: 24, isOn: false))
                                 
