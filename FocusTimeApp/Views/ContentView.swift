@@ -84,14 +84,18 @@ struct ContentView: View {
                                         ),
                                         onToggle: { newSound in
                                             if soundPlayer.currentSounds.contains(newSound) {
-                                                soundPlayer.stop(sound: newSound)
+                                                if soundPlayer.currentSounds.count > 1 {
+                                                    soundPlayer.stop(sound: newSound)
+                                                }
                                             } else {
                                                 if soundPlayer.isPaused { soundPlayer.resume() }
                                                 soundPlayer.play(sound: newSound)
                                             }
                                         },
                                         onRemove: { removedSound in
-                                            soundPlayer.stop(sound: removedSound)
+                                            if soundPlayer.currentSounds.count > 1 {
+                                                soundPlayer.stop(sound: removedSound)
+                                            }
                                         }
                                     )
                                     .presentationDetents([.large])

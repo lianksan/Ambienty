@@ -108,6 +108,8 @@ final class SoundPlayer: ObservableObject {
     }
 
     func stop(sound: Sound) {
+        guard currentSounds.contains(sound) else { return }
+        guard currentSounds.count > 1 else { return }
         audioPlayers[sound.id]?.stop()
         audioPlayers.removeValue(forKey: sound.id)
         currentSounds.removeAll { $0 == sound }
