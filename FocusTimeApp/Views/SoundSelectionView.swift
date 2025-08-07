@@ -30,16 +30,33 @@ struct SoundButton: View {
             .background(backgroundColor)
             .cornerRadius(40)
             .overlay(borderOverlay)
-        }
+        } 
         .contextMenu {
-            Slider(value: Binding(
-                get: { Double(soundPlayer.volume(for: sound)) },
-                set: { soundPlayer.setVolume(Float($0), for: sound) }
-            ), in: 0...1)
-            if resourceManager.state(for: sound) == .downloaded {
-                Button("Remove", role: .destructive) {
-                    resourceManager.removeResources(for: sound)
-                    onRemove?()
+            VStack {
+                HStack(spacing: 8) {
+                    Button {
+                        adjustVolume(-0.05)
+                    } label: {
+                        Image(systemName: "minus")
+                    }
+                    Text("\(Int(soundPlayer.volume(for: sound) * 100))%")
+                        .monospacedDigit()
+                        .frame(width: 44)
+                    Button {
+                        adjustVolume(0.05)
+                    } label: {
+                        Image(systemName: "plus")
+                    }
+                }
+                Slider(value: Binding(
+                    get: { Double(soundPlayer.volume(for: sound)) },
+                    set: { soundPlayer.setVolume(Float($0), for: sound) }
+                ), in: 0...1)
+                if resourceManager.state(for: sound) == .downloaded {
+                    Button("Remove", role: .destructive) {
+                        resourceManager.removeResources(for: sound)
+                        onRemove?()
+                    }
                 }
             }
         }
@@ -94,6 +111,12 @@ struct SoundButton: View {
         case .downloading:
             break
         }
+    }
+
+    private func adjustVolume(_ delta: Float) {
+        let current = soundPlayer.volume(for: sound)
+        let newValue = min(max(current + delta, 0), 1)
+        soundPlayer.setVolume(newValue, for: sound)
     }
 }
 
