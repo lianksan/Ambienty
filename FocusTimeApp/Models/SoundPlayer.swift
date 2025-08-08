@@ -4,10 +4,10 @@ import SwiftUI
 import MediaPlayer
 
 final class SoundPlayer: ObservableObject {
-    @Published private(set) var currentSound: Sound?
+    @Published private(set) var activeSounds: [Sound] = []
     @Published private(set) var isPaused: Bool = true
     @Published private var volumes: [Sound.ID: Float] = [:]
-    private var audioPlayer: AVAudioPlayer?
+    private var audioPlayers: [Sound.ID: AVAudioPlayer] = [:]
     private let sounds: [Sound]
     private let resourceManager: OnDemandResourceManager
     private let commandCenter = MPRemoteCommandCenter.shared()
@@ -27,17 +27,9 @@ final class SoundPlayer: ObservableObject {
     func playRandom() {
         let available = sounds.filter { sound in
             let state = resourceManager.state(for: sound)
-            return state == .bundled || state == .downloaded
+            return (state == .bundled || state == .downloaded) && !isPlaying(sound)
         }
-        guard !available.isEmpty else { return }
-        if available.count == 1 {
-            play(sound: available[0])
-            return
-        }
-        var random = available.randomElement()!
-        while available.count > 1 && random == currentSound {
-            random = available.randomElement()!
-        }
+        guard let random = available.randomElement() else { return }
         play(sound: random)
     }
 
@@ -51,10 +43,11 @@ final class SoundPlayer: ObservableObject {
             return .success
         }
         commandCenter.togglePlayPauseCommand.addTarget { [weak self] _ in
-            if self?.audioPlayer?.isPlaying == true {
-                self?.pause()
+            guard let self = self else { return .commandFailed }
+            if self.isPaused {
+                self.resume()
             } else {
-                self?.resume()
+                self.pause()
             }
             return .success
         }
@@ -64,15 +57,28 @@ final class SoundPlayer: ObservableObject {
     }
 
     func play(sound: Sound) {
-        if currentSound == sound { return }
+        if isPlaying(sound) { return }
         resourceManager.requestResources(for: sound) { [weak self] success in
             guard success, let self = self else { return }
             self.startPlaying(sound: sound)
         }
     }
 
+    func toggle(_ sound: Sound) {
+        let wasPaused = isPaused
+        if isPlaying(sound) {
+            if activeSounds.count > 1 {
+                stop(sound)
+            }
+        } else {
+            play(sound: sound)
+        }
+        if wasPaused {
+            resume()
+        }
+    }
+
     private func startPlaying(sound: Sound) {
-        currentSound = sound
         let base = (sound.fileName as NSString).deletingPathExtension
         let ext = (sound.fileName as NSString).pathExtension
         let candidates: [URL?] = [
@@ -85,10 +91,12 @@ final class SoundPlayer: ObservableObject {
             return
         }
         do {
-            audioPlayer = try AVAudioPlayer(contentsOf: url)
-            audioPlayer?.numberOfLoops = -1
-            audioPlayer?.volume = volumes[sound.id] ?? 1.0
-            audioPlayer?.play()
+            let player = try AVAudioPlayer(contentsOf: url)
+            player.numberOfLoops = -1
+            player.volume = volumes[sound.id] ?? 1.0
+            player.play()
+            audioPlayers[sound.id] = player
+            activeSounds.append(sound)
             isPaused = false
             updateNowPlayingInfo(paused: false)
         } catch {
@@ -97,13 +105,17 @@ final class SoundPlayer: ObservableObject {
     }
 
     func pause() {
-        audioPlayer?.pause()
+        for player in audioPlayers.values {
+            player.pause()
+        }
         isPaused = true
         updateNowPlayingInfo(paused: true)
     }
 
     func resume() {
-        audioPlayer?.play()
+        for player in audioPlayers.values {
+            player.play()
+        }
         isPaused = false
         updateNowPlayingInfo(paused: false)
     }
@@ -114,22 +126,48 @@ final class SoundPlayer: ObservableObject {
 
     func setVolume(_ volume: Float, for sound: Sound) {
         volumes[sound.id] = volume
-        if currentSound == sound {
-            audioPlayer?.volume = volume
+        if let player = audioPlayers[sound.id] {
+            player.volume = volume
         }
     }
 
+    func stop(_ sound: Sound) {
+        audioPlayers[sound.id]?.stop()
+        audioPlayers[sound.id] = nil
+        activeSounds.removeAll { $0.id == sound.id }
+        if activeSounds.isEmpty {
+            isPaused = true
+        }
+        updateNowPlayingInfo(paused: isPaused)
+    }
+
+    func isPlaying(_ sound: Sound) -> Bool {
+        audioPlayers[sound.id] != nil
+    }
+
     private func updateNowPlayingInfo(paused: Bool) {
-        guard let sound = currentSound else {
+        guard !activeSounds.isEmpty else {
             MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
             return
         }
+        let title: String
+        let bgName: String
+        if activeSounds.count > 2 {
+            title = "Mixed"
+            bgName = "mixed_bg.png"
+        } else if activeSounds.count == 1 {
+            title = activeSounds[0].name
+            bgName = activeSounds[0].background
+        } else {
+            title = activeSounds.map { $0.name }.joined(separator: "\n+\n")
+            bgName = activeSounds[0].background
+        }
         var info: [String: Any] = [
-            MPMediaItemPropertyTitle: sound.name,
+            MPMediaItemPropertyTitle: title,
             MPMediaItemPropertyArtist: "MonoNoise",
             MPNowPlayingInfoPropertyPlaybackRate: paused ? 0 : 1
         ]
-        if let image = loadBackgroundImage(named: sound.background) {
+        if let image = loadBackgroundImage(named: bgName) {
             let artwork = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
             info[MPMediaItemPropertyArtwork] = artwork
         }

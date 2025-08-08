@@ -16,6 +16,12 @@ struct ContentView: View {
     @State private var isThemesListPresented = false
     @State private var diceRotation = 0.0
     @StateObject private var timer = CountdownTimer()
+    private let timerOptions: [(String, Int)] = [
+        ("5m", 5 * 60),
+        ("10m", 10 * 60),
+        ("30m", 30 * 60),
+        ("1h", 60 * 60)
+    ]
 
     init() {
         let manager = OnDemandResourceManager(sounds: allSounds)
@@ -23,38 +29,54 @@ struct ContentView: View {
         _soundPlayer = StateObject(wrappedValue: SoundPlayer(sounds: allSounds, resourceManager: manager))
     }
 
+    private var backgroundName: String? {
+        guard let first = soundPlayer.activeSounds.first else { return nil }
+        return soundPlayer.activeSounds.count > 2 ? "mixed_bg.png" : first.background
+    }
+
+    private var activeTitle: String? {
+        let active = soundPlayer.activeSounds
+        guard !active.isEmpty else { return nil }
+        if active.count > 2 { return "Mixed" }
+        if active.count == 2 { return "\(active[0].name)\n+\n\(active[1].name)" }
+        return active[0].name
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             ZStack {
-                if let sound = soundPlayer.currentSound {
-                    BackgroundView(fileName: sound.background, isPaused: Binding(get: { soundPlayer.isPaused }, set: { _ in }))
-                        .id(sound.background)
+                if let bgName = backgroundName {
+                    BackgroundView(fileName: bgName, isPaused: Binding(get: { soundPlayer.isPaused }, set: { _ in }))
+                        .id(bgName)
                         .frame(width: UIScreen.main.bounds.width)
                         .clipShape(RoundedCorners(radius: 40, corners: [.bottomLeft, .bottomRight]))
                         .ignoresSafeArea()
                 }
-                
+
                 VStack {
                     Spacer()
-                    if let sound = soundPlayer.currentSound {
+                    if let title = activeTitle {
                         VStack(spacing: 24) {
-                            
+
                             VStack(spacing: 4) {
-                                if let icon = sound.icon {
-                                    Image(systemName: icon)
-                                } else if let color = sound.circleColor {
-                                    Circle()
-                                        .stroke(color.opacity(0.3), lineWidth: 16)
-                                        .fill(color)
-                                        .frame(width: 28, height: 28)
-                                        .padding(.bottom, 6)
+                                if let sound = soundPlayer.activeSounds.first, soundPlayer.activeSounds.count == 1 {
+                                    if let icon = sound.icon {
+                                        Image(systemName: icon)
+                                    } else if let color = sound.circleColor {
+                                        Circle()
+                                            .stroke(color.opacity(0.3), lineWidth: 16)
+                                            .fill(color)
+                                            .frame(width: 28, height: 28)
+                                            .padding(.bottom, 6)
+                                    }
                                 }
-                                Text(sound.name)
+                                Text(title)
+                                    .multilineTextAlignment(.center)
                             }
                             .font(.system(size: 40))
                             .fontWeight(.bold)
                             .foregroundStyle(.white)
-                            
+
                             HStack(spacing: 8) {
                                 Button(action: {
                                     isThemesListPresented = true
@@ -66,27 +88,7 @@ struct ContentView: View {
                                 }
                                 .sheet(isPresented: $isThemesListPresented) {
                                     SoundSelectionView(
-                                        groups: appSoundGroups,
-                                        selectedSound: Binding(
-                                            get: { soundPlayer.currentSound },
-                                            set: { if let s = $0 {
-                                                if soundPlayer.isPaused {
-                                                    soundPlayer.resume()
-                                                }
-                                                soundPlayer.play(sound: s)
-                                            }}
-                                        ),
-                                        onSelect: { newSound in
-                                            if soundPlayer.isPaused {
-                                                soundPlayer.resume()
-                                            }
-                                            soundPlayer.play(sound: newSound)
-                                        },
-                                        onRemove: { removedSound in
-                                            if soundPlayer.currentSound == removedSound {
-                                                soundPlayer.playRandom()
-                                            }
-                                        }
+                                        groups: appSoundGroups
                                     )
                                     .presentationDetents([.large])
                                     .presentationDragIndicator(.visible)
@@ -94,7 +96,7 @@ struct ContentView: View {
                                     .environmentObject(soundPlayer)
                                 }
                                 .buttonStyle(PrimaryButtonStyle(horPadding: 24, isOn: false))
-                                
+
                                 Button(action: {
                                     if soundPlayer.isPaused {
                                         soundPlayer.resume()
@@ -115,6 +117,9 @@ struct ContentView: View {
                 .padding(.top, 28)
                 .padding(.bottom, 8)
                 .padding(.horizontal, 20)
+            supportSection
+                .padding(.horizontal, 20)
+                .padding(.bottom, 20)
         }
         .task {
             soundPlayer.playRandom()
@@ -168,14 +173,8 @@ struct ContentView: View {
                     Rectangle()
                         .frame(height: 1)
                         .foregroundColor(.white.opacity(0.08))
-                    let options: [(String, Int)] = [
-                        ("5m", 5 * 60),
-                        ("10m", 10 * 60),
-                        ("30m", 30 * 60),
-                        ("1h", 60 * 60)
-                    ]
                     WrappingHStack(alignment: .center, horizontalSpacing: 6, verticalSpacing: 6) {
-                        ForEach(options, id: \.1) { option in
+                        ForEach(timerOptions, id: \.1) { option in
                             Button(option.0) {
                                 timer.start(seconds: option.1)
                             }
@@ -184,6 +183,25 @@ struct ContentView: View {
                     }
                 }
             }
+        }
+    }
+
+    private var supportSection: some View {
+        VStack(spacing: 12) {
+            Rectangle()
+                .frame(height: 1)
+                .foregroundColor(.white.opacity(0.08))
+            Link(destination: URL(string: "https://buymeacoffee.com/lenkevich")!) {
+                HStack(spacing: 4) {
+                    Text("Support the Developer")
+                    Image(systemName: "arrow.up.forward")
+                }
+                .font(.system(size: 16, weight: .regular))
+                .underline(true, color: .white.opacity(0.7))
+                .foregroundStyle(.white)
+                .opacity(0.7)
+            }
+            .buttonStyle(.plain)
         }
     }
 }
