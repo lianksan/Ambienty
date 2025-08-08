@@ -38,7 +38,7 @@ struct ContentView: View {
         let active = soundPlayer.activeSounds
         guard !active.isEmpty else { return nil }
         if active.count > 2 { return "Mixed" }
-        if active.count == 2 { return active.map { $0.name }.joined(separator: " + ") }
+        if active.count == 2 { return "\(active[0].name)\n+\n\(active[1].name)" }
         return active[0].name
     }
 
@@ -71,6 +71,7 @@ struct ContentView: View {
                                     }
                                 }
                                 Text(title)
+                                    .multilineTextAlignment(.center)
                             }
                             .font(.system(size: 40))
                             .fontWeight(.bold)
@@ -116,6 +117,9 @@ struct ContentView: View {
                 .padding(.top, 28)
                 .padding(.bottom, 8)
                 .padding(.horizontal, 20)
+            supportSection
+                .padding(.horizontal, 20)
+                .padding(.bottom, 20)
         }
         .task {
             soundPlayer.playRandom()
@@ -179,6 +183,25 @@ struct ContentView: View {
                     }
                 }
             }
+        }
+    }
+
+    private var supportSection: some View {
+        VStack(spacing: 12) {
+            Rectangle()
+                .frame(height: 1)
+                .foregroundColor(.white.opacity(0.08))
+            Link(destination: URL(string: "https://buymeacoffee.com/lenkevich")!) {
+                HStack(spacing: 4) {
+                    Text("Support the Developer")
+                    Image(systemName: "arrow.up.forward")
+                }
+                .font(.system(size: 16, weight: .regular))
+                .underline(true, color: .white.opacity(0.7))
+                .foregroundStyle(.white)
+                .opacity(0.7)
+            }
+            .buttonStyle(.plain)
         }
     }
 }

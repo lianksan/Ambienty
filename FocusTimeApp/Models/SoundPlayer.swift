@@ -65,15 +65,16 @@ final class SoundPlayer: ObservableObject {
     }
 
     func toggle(_ sound: Sound) {
+        let wasPaused = isPaused
         if isPlaying(sound) {
             if activeSounds.count > 1 {
                 stop(sound)
             }
         } else {
             play(sound: sound)
-            if isPaused {
-                resume()
-            }
+        }
+        if wasPaused {
+            resume()
         }
     }
 
@@ -158,7 +159,7 @@ final class SoundPlayer: ObservableObject {
             title = activeSounds[0].name
             bgName = activeSounds[0].background
         } else {
-            title = activeSounds.map { $0.name }.joined(separator: " + ")
+            title = activeSounds.map { $0.name }.joined(separator: "\n+\n")
             bgName = activeSounds[0].background
         }
         var info: [String: Any] = [

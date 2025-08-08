@@ -159,20 +159,6 @@ struct SoundSelectionView: View {
                     }
                     Color.clear
                         .frame(width: 32, height: 32)
-                    Link(destination: URL(string: "https://buymeacoffee.com/lenkevich")!) {
-                        HStack(spacing: 4) {
-                            Text("Support the Developer")
-                            Image(systemName: "arrow.up.forward")
-                            Spacer()
-                        }
-                        .padding(.vertical, 12)
-                        .font(.system(size: 16, weight: .regular))
-                        .underline(true, color: .white.opacity(0.7))
-                        .foregroundStyle(.white)
-                        .opacity(0.7)
-                    }
-                    .buttonStyle(.plain)
-                    Spacer()
                 }
                 .padding(.horizontal, 20)
             }
