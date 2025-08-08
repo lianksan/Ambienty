@@ -26,9 +26,10 @@ struct ContentView: View {
     var body: some View {
         VStack(spacing: 0) {
             ZStack {
-                if let sound = soundPlayer.currentSound {
-                    BackgroundView(fileName: sound.background, isPaused: Binding(get: { soundPlayer.isPaused }, set: { _ in }))
-                        .id(sound.background)
+                if !soundPlayer.activeSounds.isEmpty {
+                    let bgName = soundPlayer.activeSounds.count > 2 ? "mixed_bg.png" : soundPlayer.activeSounds[0].background
+                    BackgroundView(fileName: bgName, isPaused: Binding(get: { soundPlayer.isPaused }, set: { _ in }))
+                        .id(bgName)
                         .frame(width: UIScreen.main.bounds.width)
                         .clipShape(RoundedCorners(radius: 40, corners: [.bottomLeft, .bottomRight]))
                         .ignoresSafeArea()
@@ -36,25 +37,37 @@ struct ContentView: View {
                 
                 VStack {
                     Spacer()
-                    if let sound = soundPlayer.currentSound {
+                    if !soundPlayer.activeSounds.isEmpty {
+                        let active = soundPlayer.activeSounds
+                        let name: String
+                        if active.count > 2 {
+                            name = "Mixed"
+                        } else if active.count == 2 {
+                            name = active.map { $0.name }.joined(separator: " + ")
+                        } else {
+                            name = active[0].name
+                        }
                         VStack(spacing: 24) {
-                            
+
                             VStack(spacing: 4) {
-                                if let icon = sound.icon {
-                                    Image(systemName: icon)
-                                } else if let color = sound.circleColor {
-                                    Circle()
-                                        .stroke(color.opacity(0.3), lineWidth: 16)
-                                        .fill(color)
-                                        .frame(width: 28, height: 28)
-                                        .padding(.bottom, 6)
+                                if active.count == 1 {
+                                    let sound = active[0]
+                                    if let icon = sound.icon {
+                                        Image(systemName: icon)
+                                    } else if let color = sound.circleColor {
+                                        Circle()
+                                            .stroke(color.opacity(0.3), lineWidth: 16)
+                                            .fill(color)
+                                            .frame(width: 28, height: 28)
+                                            .padding(.bottom, 6)
+                                    }
                                 }
-                                Text(sound.name)
+                                Text(name)
                             }
                             .font(.system(size: 40))
                             .fontWeight(.bold)
                             .foregroundStyle(.white)
-                            
+
                             HStack(spacing: 8) {
                                 Button(action: {
                                     isThemesListPresented = true
@@ -66,27 +79,7 @@ struct ContentView: View {
                                 }
                                 .sheet(isPresented: $isThemesListPresented) {
                                     SoundSelectionView(
-                                        groups: appSoundGroups,
-                                        selectedSound: Binding(
-                                            get: { soundPlayer.currentSound },
-                                            set: { if let s = $0 {
-                                                if soundPlayer.isPaused {
-                                                    soundPlayer.resume()
-                                                }
-                                                soundPlayer.play(sound: s)
-                                            }}
-                                        ),
-                                        onSelect: { newSound in
-                                            if soundPlayer.isPaused {
-                                                soundPlayer.resume()
-                                            }
-                                            soundPlayer.play(sound: newSound)
-                                        },
-                                        onRemove: { removedSound in
-                                            if soundPlayer.currentSound == removedSound {
-                                                soundPlayer.playRandom()
-                                            }
-                                        }
+                                        groups: appSoundGroups
                                     )
                                     .presentationDetents([.large])
                                     .presentationDragIndicator(.visible)
@@ -94,7 +87,7 @@ struct ContentView: View {
                                     .environmentObject(soundPlayer)
                                 }
                                 .buttonStyle(PrimaryButtonStyle(horPadding: 24, isOn: false))
-                                
+
                                 Button(action: {
                                     if soundPlayer.isPaused {
                                         soundPlayer.resume()

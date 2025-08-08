@@ -3,12 +3,13 @@ import WrappingHStack
 
 struct SoundButton: View {
     let sound: Sound
-    let isSelected: Bool
-    var action: () -> Void
-    var onRemove: (() -> Void)? = nil
     @EnvironmentObject private var resourceManager: OnDemandResourceManager
     @EnvironmentObject private var soundPlayer: SoundPlayer
     @State private var dashPhase: CGFloat = 0
+
+    private var isSelected: Bool {
+        soundPlayer.isPlaying(sound)
+    }
 
     var body: some View {
         Button(action: buttonAction) {
@@ -36,15 +37,20 @@ struct SoundButton: View {
                 Text("Volume: \(Int(soundPlayer.volume(for: sound) * 100))%")
                     .font(.system(size: 24, weight: .regular))
                     .foregroundStyle(.black)
-                    
-                    Slider(value: Binding(
-                        get: { Double(soundPlayer.volume(for: sound)) },
-                        set: { soundPlayer.setVolume(Float($0), for: sound) }
-                    ), in: 0...1)
+
+                Slider(value: Binding(
+                    get: { Double(soundPlayer.volume(for: sound)) },
+                    set: { soundPlayer.setVolume(Float($0), for: sound) }
+                ), in: 0...1)
                 if resourceManager.state(for: sound) == .downloaded {
                     Button("Remove", role: .destructive) {
                         resourceManager.removeResources(for: sound)
-                        onRemove?()
+                        if soundPlayer.isPlaying(sound) {
+                            soundPlayer.stop(sound)
+                            if soundPlayer.activeSounds.isEmpty {
+                                soundPlayer.playRandom()
+                            }
+                        }
                     }
                 }
             }
@@ -92,10 +98,10 @@ struct SoundButton: View {
         let state = resourceManager.state(for: sound)
         switch state {
         case .bundled, .downloaded:
-            action()
+            soundPlayer.toggle(sound)
         case .notDownloaded:
             resourceManager.requestResources(for: sound) { success in
-                if success { action() }
+                if success { soundPlayer.toggle(sound) }
             }
         case .downloading:
             break
@@ -111,13 +117,8 @@ struct SoundButton: View {
 
 struct SoundGroupView: View {
     let group: SoundGroup
-    @Binding var selectedSound: Sound?
-    let onSelect: (Sound) -> Void
-    let onRemove: (Sound) -> Void
     @EnvironmentObject private var resourceManager: OnDemandResourceManager
     @EnvironmentObject private var soundPlayer: SoundPlayer
-    
-    @State private var refresh = false
 
     var body: some View {
         VStack() {
@@ -129,15 +130,9 @@ struct SoundGroupView: View {
                     .padding(.top, 28)
                 WrappingHStack(alignment: .leading) {
                     ForEach(group.sounds) { sound in
-                        SoundButton(sound: sound,
-                                    isSelected: sound == selectedSound) {
-                            selectedSound = sound
-                            onSelect(sound)
-                        } onRemove: {
-                            onRemove(sound)
-                        }
-                                    .environmentObject(resourceManager)
-                                    .environmentObject(soundPlayer)
+                        SoundButton(sound: sound)
+                            .environmentObject(resourceManager)
+                            .environmentObject(soundPlayer)
                     }
                 }
             }
@@ -147,9 +142,6 @@ struct SoundGroupView: View {
 
 struct SoundSelectionView: View {
     let groups: [SoundGroup]
-    @Binding var selectedSound: Sound?
-    var onSelect: (Sound) -> Void
-    var onRemove: (Sound) -> Void
     @EnvironmentObject private var resourceManager: OnDemandResourceManager
     @EnvironmentObject private var soundPlayer: SoundPlayer
 
@@ -161,10 +153,7 @@ struct SoundSelectionView: View {
                     Color.clear
                         .frame(width: 16, height: 16)
                     ForEach(groups, id: \.id) { group in
-                        SoundGroupView(group: group,
-                                       selectedSound: $selectedSound,
-                                       onSelect: onSelect,
-                                       onRemove: onRemove)
+                        SoundGroupView(group: group)
                             .environmentObject(resourceManager)
                             .environmentObject(soundPlayer)
                     }
@@ -193,7 +182,7 @@ struct SoundSelectionView: View {
 
 #Preview {
     let manager = OnDemandResourceManager(sounds: allSounds)
-    SoundSelectionView(groups: appSoundGroups, selectedSound: .constant(nil), onSelect: { _ in }, onRemove: { _ in })
+    SoundSelectionView(groups: appSoundGroups)
         .environmentObject(manager)
         .environmentObject(SoundPlayer(sounds: allSounds, resourceManager: manager))
 }
