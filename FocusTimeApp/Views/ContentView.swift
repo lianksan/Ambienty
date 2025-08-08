@@ -16,6 +16,12 @@ struct ContentView: View {
     @State private var isThemesListPresented = false
     @State private var diceRotation = 0.0
     @StateObject private var timer = CountdownTimer()
+    private let timerOptions: [(String, Int)] = [
+        ("5m", 5 * 60),
+        ("10m", 10 * 60),
+        ("30m", 30 * 60),
+        ("1h", 60 * 60)
+    ]
 
     init() {
         let manager = OnDemandResourceManager(sounds: allSounds)
@@ -23,35 +29,37 @@ struct ContentView: View {
         _soundPlayer = StateObject(wrappedValue: SoundPlayer(sounds: allSounds, resourceManager: manager))
     }
 
+    private var backgroundName: String? {
+        guard let first = soundPlayer.activeSounds.first else { return nil }
+        return soundPlayer.activeSounds.count > 2 ? "mixed_bg.png" : first.background
+    }
+
+    private var activeTitle: String? {
+        let active = soundPlayer.activeSounds
+        guard !active.isEmpty else { return nil }
+        if active.count > 2 { return "Mixed" }
+        if active.count == 2 { return active.map { $0.name }.joined(separator: " + ") }
+        return active[0].name
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             ZStack {
-                if !soundPlayer.activeSounds.isEmpty {
-                    let bgName = soundPlayer.activeSounds.count > 2 ? "mixed_bg.png" : soundPlayer.activeSounds[0].background
+                if let bgName = backgroundName {
                     BackgroundView(fileName: bgName, isPaused: Binding(get: { soundPlayer.isPaused }, set: { _ in }))
                         .id(bgName)
                         .frame(width: UIScreen.main.bounds.width)
                         .clipShape(RoundedCorners(radius: 40, corners: [.bottomLeft, .bottomRight]))
                         .ignoresSafeArea()
                 }
-                
+
                 VStack {
                     Spacer()
-                    if !soundPlayer.activeSounds.isEmpty {
-                        let active = soundPlayer.activeSounds
-                        let name: String
-                        if active.count > 2 {
-                            name = "Mixed"
-                        } else if active.count == 2 {
-                            name = active.map { $0.name }.joined(separator: " + ")
-                        } else {
-                            name = active[0].name
-                        }
+                    if let title = activeTitle {
                         VStack(spacing: 24) {
 
                             VStack(spacing: 4) {
-                                if active.count == 1 {
-                                    let sound = active[0]
+                                if let sound = soundPlayer.activeSounds.first, soundPlayer.activeSounds.count == 1 {
                                     if let icon = sound.icon {
                                         Image(systemName: icon)
                                     } else if let color = sound.circleColor {
@@ -62,7 +70,7 @@ struct ContentView: View {
                                             .padding(.bottom, 6)
                                     }
                                 }
-                                Text(name)
+                                Text(title)
                             }
                             .font(.system(size: 40))
                             .fontWeight(.bold)
@@ -161,14 +169,8 @@ struct ContentView: View {
                     Rectangle()
                         .frame(height: 1)
                         .foregroundColor(.white.opacity(0.08))
-                    let options: [(String, Int)] = [
-                        ("5m", 5 * 60),
-                        ("10m", 10 * 60),
-                        ("30m", 30 * 60),
-                        ("1h", 60 * 60)
-                    ]
                     WrappingHStack(alignment: .center, horizontalSpacing: 6, verticalSpacing: 6) {
-                        ForEach(options, id: \.1) { option in
+                        ForEach(timerOptions, id: \.1) { option in
                             Button(option.0) {
                                 timer.start(seconds: option.1)
                             }
