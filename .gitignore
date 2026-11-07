@@ -13,3 +13,6 @@ build/
 
 # Design references, kept locally only
 Design/
+
+# Raw audio sources, kept locally only
+Sound sources/
