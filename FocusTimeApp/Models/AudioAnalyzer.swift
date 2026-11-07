@@ -53,9 +53,20 @@ final class AudioAnalyzer {
     private let accum: UnsafeMutablePointer<Float>
     private var runningDB: Float = -60
 
+    /// Points in the waveform the visual draws
+    static let wavePoints = 128
+    /// Recent samples of the mix in mono, newest at `ringIndex - 1`; audio thread only
+    private let ringSize = 8192
+    private let ring: UnsafeMutablePointer<Float>
+    private var ringIndex = 0
+    /// Samples the waveform spans, following the pitch so it always shows a few periods
+    private var waveSpan: Float = 1024
+    private let wave: UnsafeMutablePointer<Float>
+
     private let lock = NSLock()
     private var latest = AudioLevels()
     private var latestTime: CFTimeInterval = 0
+    private var latestWave = [Float](repeating: 0, count: AudioAnalyzer.wavePoints)
 
     init() {
         fft = vDSP.FFT(log2n: vDSP_Length(log2(Double(fftSize))), radix: .radix2, ofType: DSPSplitComplex.self)!
@@ -68,10 +79,13 @@ final class AudioAnalyzer {
         inImag = .allocate(capacity: half)
         power = .allocate(capacity: half)
         accum = .allocate(capacity: half)
+        ring = .allocate(capacity: ringSize)
+        ring.initialize(repeating: 0, count: ringSize)
+        wave = .allocate(capacity: Self.wavePoints)
     }
 
     deinit {
-        [mono, outReal, outImag, inReal, inImag, power, accum].forEach { $0.deallocate() }
+        [mono, outReal, outImag, inReal, inImag, power, accum, ring, wave].forEach { $0.deallocate() }
     }
 
     /// Latest levels and the time they were measured (CACurrentMediaTime).
@@ -79,6 +93,14 @@ final class AudioAnalyzer {
         lock.lock()
         defer { lock.unlock() }
         return (latest, latestTime)
+    }
+
+    /// Latest stretch of the actual sound wave, -1...1, starting on a rising zero crossing
+    /// so a steady tone stands still instead of sliding.
+    func waveform() -> [Float] {
+        lock.lock()
+        defer { lock.unlock() }
+        return latestWave
     }
 
     func process(_ buffer: AVAudioPCMBuffer) {
@@ -138,6 +160,12 @@ final class AudioAnalyzer {
         }
         let total = low + mid + high
 
+        // Strongest frequency above 30 Hz sets how much time the waveform spans: four periods
+        var peakBin = 1
+        for bin in max(Int(30 / binWidth), 1)..<half where accum[bin] > accum[peakBin] { peakBin = bin }
+        let period = sampleRate / (Float(peakBin) * binWidth)
+        captureWave(channels: channels, channelCount: channelCount, frames: frames, period: period)
+
         var levels = AudioLevels()
         levels.loudness = clamp((db + 55) / 45)
         levels.transient = clamp((loudestBlock - runningDB - 2) / 8)
@@ -151,6 +179,47 @@ final class AudioAnalyzer {
         lock.lock()
         latest = levels
         latestTime = CACurrentMediaTime()
+        lock.unlock()
+    }
+
+    private func captureWave(channels: UnsafePointer<UnsafeMutablePointer<Float>>, channelCount: Int, frames: Int, period: Float) {
+        let gain = 1 / Float(channelCount)
+        for frame in 0..<frames {
+            var sample: Float = 0
+            for c in 0..<channelCount { sample += channels[c][frame] }
+            ring[ringIndex] = sample * gain
+            ringIndex = (ringIndex + 1) % ringSize
+        }
+        func at(_ i: Int) -> Float { ring[((i % ringSize) + ringSize) % ringSize] }
+
+        // Eased, so noisy sounds whose strongest frequency jumps around don't make the wave twitch
+        waveSpan += (min(max(period * 4, 256), 4096) - waveSpan) * 0.25
+        let span = Int(waveSpan)
+
+        // Latest rising zero crossing that still leaves a full span after it
+        var start = ringIndex - span
+        let searchEnd = start - Int(min(period, 4096))
+        var i = start
+        while i > searchEnd {
+            if at(i - 1) < 0, at(i) >= 0 { start = i; break }
+            i -= 1
+        }
+
+        // Each point averages its share of samples, which smooths noise like the ear would
+        let step = Float(span) / Float(Self.wavePoints)
+        var peak: Float = 0
+        for point in 0..<Self.wavePoints {
+            let from = start + Int(Float(point) * step)
+            let count = max(Int(Float(point + 1) * step) - Int(Float(point) * step), 1)
+            var sum: Float = 0
+            for j in 0..<count { sum += at(from + j) }
+            wave[point] = sum / Float(count)
+            peak = max(peak, abs(wave[point]))
+        }
+        let scale = 1 / max(peak, 0.02)
+
+        lock.lock()
+        for point in 0..<Self.wavePoints { latestWave[point] = wave[point] * scale }
         lock.unlock()
     }
 

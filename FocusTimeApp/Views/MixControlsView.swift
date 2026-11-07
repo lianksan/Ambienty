@@ -8,9 +8,9 @@ struct MixListView: View {
     var topSpace: CGFloat
     var bottomSpace: CGFloat
     var title: String
-    /// Preset icon shown above the title; nil for the user's own mix
-    var icon: String?
-    /// Tapping the icon picks another one
+    /// Icon shown above the title
+    var icon: String
+    /// Tapping the icon picks another one; nil for the user's own mix, whose icon is fixed
     var onIcon: (() -> Void)?
     var onTimer: () -> Void
     var onSave: () -> Void
@@ -32,6 +32,8 @@ struct MixListView: View {
 
     /// Whether the current drag is horizontal paging; nil until the direction is clear
     @State private var isPagingDrag: Bool?
+    /// Counts taps on Custom's icon or name, each one shakes them
+    @State private var headerWiggles = 0
 
     static let headerHeight: CGFloat = 48 + 16 + 56 + 24
     /// Without sounds the hint sits closer to the title and the bottom
@@ -141,39 +143,57 @@ struct MixListView: View {
     private var header: some View {
         VStack(spacing: 16) {
             VStack(spacing: 0) {
-                if let icon {
+                Button {
+                    if let onIcon { onIcon() } else { headerWiggles += 1 }
+                } label: {
                     Image(systemName: icon)
                         // Same size as the title, in a box as tall as its line
                         .font(.system(size: 40, weight: .bold))
                         .foregroundStyle(.white)
                         .frame(height: Self.iconHeight)
-                        .contentTransition(.symbolEffect(.replace))
+                        // Switching mixes swaps the icon at once, without a transition
+                        .transaction(value: icon) { $0.animation = nil }
                         .contentShape(Rectangle())
-                        .onTapGesture { onIcon?() }
-                        .transition(.opacity)
-                        .accessibilityLabel("Preset icon")
-                        .accessibilityAddTraits(.isButton)
-                        .accessibilityHint("Changes the icon")
                 }
+                .buttonStyle(HeaderPressStyle(scales: onIcon != nil))
+                .accessibilityLabel("Mix icon")
+                    .accessibilityAddTraits(onIcon == nil ? [] : .isButton)
+                    .accessibilityHint(onIcon == nil ? "" : "Changes the icon")
 
-                Text(title)
-                    .font(.system(size: 40, weight: .bold))
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                    .contentShape(Rectangle())
-                    .onTapGesture { onRename?() }
-                    .opacity(isTitleHidden ? 0 : 1)
-                    // Vanishes at once under the flying copy, fades back in once it has landed
-                    .animation(isTitleHidden ? nil : .easeIn(duration: 0.25), value: isTitleHidden)
-                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { onTitleFrame?($0) }
-                    .accessibilityAddTraits(onRename == nil ? [] : .isButton)
-                    .accessibilityHint(onRename == nil ? "" : "Renames the preset")
+                Button {
+                    if let onRename { onRename() } else { headerWiggles += 1 }
+                } label: {
+                    Text(title)
+                        .font(.system(size: 40, weight: .bold))
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(HeaderPressStyle(scales: onRename != nil))
+                .accessibilityAddTraits(onRename == nil ? [] : .isButton)
+                    .accessibilityHint(onRename == nil ? "" : "Renames the mix")
+            }
+            // Icon and name vanish at once under the flying copy, and fade back in once it has landed
+            .opacity(isTitleHidden ? 0 : 1)
+            .animation(isTitleHidden ? nil : .easeIn(duration: 0.25), value: isTitleHidden)
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { onTitleFrame?($0) }
+            // Custom's icon and name can't be changed: a tap shakes them instead
+            .keyframeAnimator(initialValue: CGFloat(0), trigger: headerWiggles) { content, x in
+                content.offset(x: x)
+            } keyframes: { _ in
+                KeyframeTrack {
+                    CubicKeyframe(8, duration: 0.07)
+                    CubicKeyframe(-7, duration: 0.09)
+                    CubicKeyframe(5, duration: 0.08)
+                    CubicKeyframe(-3, duration: 0.07)
+                    CubicKeyframe(0, duration: 0.07)
+                }
             }
 
             if soundPlayer.activeSounds.isEmpty {
                 // Nothing to play, pause or save yet
-                let emptyArchive = icon == nil ? nil : onArchive
+                let emptyArchive = onIcon == nil ? nil : onArchive
                 VStack(spacing: 16) {
                     // An empty preset can still be archived
                     if let emptyArchive {
@@ -238,7 +258,7 @@ struct MixListView: View {
             Image(systemName: "archivebox.fill")
         }
         .buttonStyle(PillButtonStyle(isCircle: true, tint: .archive))
-        .accessibilityLabel("Archive preset")
+        .accessibilityLabel("Archive mix")
     }
 }
 
@@ -268,7 +288,7 @@ struct SoundVolumeRow: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            SoundGlyph(sound: sound, size: 14)
+            SoundGlyph(sound: sound, size: 16)
                 .frame(width: 28)
             Text(sound.name)
                 .font(.system(size: 20, weight: .medium))
@@ -401,17 +421,35 @@ struct PillButtonStyle: ButtonStyle {
             .frame(width: isCircle ? 56 : nil, height: 56)
             .padding(.horizontal, isCircle ? 0 : horizontalPadding)
             .background(tint?.background ?? .white.opacity(isHighlighted ? 1 : 0.2), in: Capsule())
-            // Blur of what's behind; the light variant keeps it a clear frost instead of dark grey
-            .background {
-                Capsule()
-                    .fill(.ultraThinMaterial)
-                    .environment(\.colorScheme, .light)
-                    .opacity(0.35)
-            }
+            // A material here can't see the visual from inside the list, so the visual blurs itself
+            // under the button instead
+            .modifier(PillBlurReporter())
             .animation(.snappy, value: tint)
             .animation(.snappy, value: isHighlighted)
             .scaleEffect(configuration.isPressed ? 0.96 : 1)
             .opacity(configuration.isPressed ? 0.85 : 1)
+    }
+}
+
+/// Where the pill buttons are on screen, so the visual behind them can blur exactly under each one.
+@Observable
+final class PillFrames {
+    var frames: [UUID: CGRect] = [:]
+}
+
+extension EnvironmentValues {
+    @Entry var pillFrames: PillFrames?
+}
+
+/// Reports a pill's frame while it is on screen.
+private struct PillBlurReporter: ViewModifier {
+    @Environment(\.pillFrames) private var pillFrames
+    @State private var id = UUID()
+
+    func body(content: Content) -> some View {
+        content
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { pillFrames?.frames[id] = $0 }
+            .onDisappear { pillFrames?.frames[id] = nil }
     }
 }
 
@@ -433,6 +471,20 @@ extension Color {
 }
 
 extension View {
+    /// Inline title of a sheet, drawn at 17 pt; the navigation title stays for VoiceOver.
+    func sheetTitle(_ title: String) -> some View {
+        self
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Text(title)
+                        .font(SheetHeader.titleFont)
+                        .accessibilityAddTraits(.isHeader)
+                }
+            }
+    }
+
     /// Liquid Glass on iOS 26, material before that.
     @ViewBuilder
     func glass<S: Shape>(in shape: S) -> some View {
@@ -449,5 +501,69 @@ extension View {
             .listRowInsets(EdgeInsets())
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
+    }
+}
+
+/// Fonts of sheet headers: 17 pt titles and text buttons, 16 pt icons in buttons.
+/// SF Pro, not the app's rounded design, like the system bar.
+enum SheetHeader {
+    static let titleFont = Font.system(size: 17, weight: .semibold, design: .default)
+    static let buttonFont = Font.system(size: 17, weight: .medium, design: .default)
+    static let iconSize: CGFloat = 16
+}
+
+/// Text button for a sheet header.
+struct SheetTextButton: View {
+    let title: String
+    var action: () -> Void
+
+    init(_ title: String, action: @escaping () -> Void) {
+        self.title = title
+        self.action = action
+    }
+
+    var body: some View {
+        Button(action: action) {
+            Text(title).font(SheetHeader.buttonFont)
+        }
+    }
+}
+
+/// Icon button for a sheet header.
+struct SheetIconButton: View {
+    let systemImage: String
+    var role: ButtonRole?
+    var action: () -> Void
+
+    var body: some View {
+        Button(role: role, action: action) {
+            // The bar swaps a font for its own glyph size, but keeps a symbol configured up front
+            Image(uiImage: UIImage(systemName: systemImage,
+                                   withConfiguration: UIImage.SymbolConfiguration(pointSize: SheetHeader.iconSize, weight: .medium))
+                  ?? UIImage())
+                .renderingMode(.template)
+        }
+    }
+}
+
+/// Close button of a sheet, with the header's icon size.
+struct SheetCloseButton: View {
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        // A plain button, since the system close role draws its own larger glyph
+        SheetIconButton(systemImage: "xmark") { dismiss() }
+            .accessibilityLabel("Close")
+    }
+}
+
+/// Mix icon and name in the header: they shrink a little while pressed, if they do anything.
+private struct HeaderPressStyle: ButtonStyle {
+    var scales: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(scales && configuration.isPressed ? 0.9 : 1)
+            .animation(.spring(duration: 0.25, bounce: 0.5), value: configuration.isPressed)
     }
 }

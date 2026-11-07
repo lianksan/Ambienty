@@ -32,6 +32,8 @@ struct SoundGroup: Identifiable {
     let id: String
     let title: String
     let icon: String?
+    /// Short hint under the title
+    var subtitle: String? = nil
     /// Only one sound of the group plays at a time (shown as squarer chips)
     var isExclusive = false
     /// Laid out as one scrolling row instead of wrapping lines

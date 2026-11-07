@@ -1,80 +1,65 @@
 import SwiftUI
 import QuartzCore
 
-/// Backgrounds the user can pick in Settings. All are driven by the same audio frame.
-enum VisualStyle: String, CaseIterable, Identifiable {
-    case sand, waves, mist
-
-    var id: Self { self }
-
-    var title: String {
-        switch self {
-        case .sand: "Sand"
-        case .waves: "Waves"
-        case .mist: "Mist"
-        }
-    }
-
-    var shaderName: String {
-        switch self {
-        case .sand: "sandField"
-        case .waves: "wavesField"
-        case .mist: "mistField"
-        }
-    }
-
-    func shader(_ frame: SandFieldDriver.Frame) -> Shader {
-        let t = frame.tints
-        return Shader(function: ShaderFunction(library: .default, name: shaderName), arguments: [
-            .boundingRect,
-            .float(frame.time),
-            .float4(frame.modes.x, frame.modes.y, frame.modes.z, frame.modes.w),
-            .float4(frame.levels.low, frame.levels.mid, frame.levels.high, frame.levels.loudness),
-            .float2(frame.levels.transient, frame.blend),
-            .float3(t[0].x, t[0].y, t[0].z),
-            .float3(t[1].x, t[1].y, t[1].z),
-            .float3(t[2].x, t[2].y, t[2].z),
-            .float3(t[3].x, t[3].y, t[3].z),
-            .float4(frame.weights.x, frame.weights.y, frame.weights.z, frame.weights.w),
-            .float(frame.richness)
-        ])
-    }
+/// Isometric columns shader fed with one frame of the driver.
+private func isoShader(_ frame: SandFieldDriver.Frame) -> Shader {
+    let t = frame.tints
+    return Shader(function: ShaderFunction(library: .default, name: "isoField"), arguments: [
+        .boundingRect,
+        .float(frame.time),
+        .float4(frame.modes.x, frame.modes.y, frame.modes.z, frame.modes.w),
+        .float4(frame.levels.low, frame.levels.mid, frame.levels.high, frame.levels.loudness),
+        .float2(frame.levels.transient, frame.blend),
+        .float3(t[0].x, t[0].y, t[0].z),
+        .float3(t[1].x, t[1].y, t[1].z),
+        .float3(t[2].x, t[2].y, t[2].z),
+        .float3(t[3].x, t[3].y, t[3].z),
+        .float4(frame.weights.x, frame.weights.y, frame.weights.z, frame.weights.w),
+        .float(frame.richness),
+        .floatArray(frame.wave)
+    ])
 }
 
 /// Full-screen audio-reactive visual, driven by the audio analyzer.
 struct SandFieldView: View {
     @ObservedObject var player: SoundPlayer
-    var style: VisualStyle = .sand
+    /// Capsules, in this view's coordinates, where the visual shows through frosted glass
+    var glassFrames: [CGRect] = []
+    var glassBlurRadius: CGFloat = 20
+    /// Soft blur towards the bottom, under the controls; the glass sits on top of it, so its
+    /// edges stay crisp instead of smearing into a rim
+    var bottomBlurRadius: CGFloat = 0
     @State private var driver = SandFieldDriver()
 
     var body: some View {
         TimelineView(.animation(minimumInterval: player.isPaused ? 1.0 / 30 : nil)) { context in
             let frame = driver.advance(to: context.date, analyzer: player.analyzer, mix: player.mixLevels())
-            Rectangle()
-                .colorEffect(style.shader(frame))
+            let shader = isoShader(frame)
+            ZStack {
+                Rectangle()
+                    .colorEffect(shader)
+                    .layerEffect(ShaderLibrary.progressiveBlur(.boundingRect, .float(0.45), .float(bottomBlurRadius)),
+                                 maxSampleOffset: CGSize(width: bottomBlurRadius, height: bottomBlurRadius))
+                // The same frame through a real Gaussian blur, cut out where the glass is
+                if !glassFrames.isEmpty {
+                    Rectangle()
+                        .colorEffect(shader)
+                        .blur(radius: glassBlurRadius, opaque: true)
+                        .saturation(1.3)
+                        .mask {
+                            ZStack(alignment: .topLeading) {
+                                ForEach(Array(glassFrames.enumerated()), id: \.offset) { _, rect in
+                                    Capsule()
+                                        .frame(width: rect.width, height: rect.height)
+                                        .offset(x: rect.minX, y: rect.minY)
+                                }
+                            }
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                        }
+                }
+            }
         }
         .background(.black)
-    }
-}
-
-/// Still frame of a background with sample sound colours, for previews.
-struct VisualStylePreview: View {
-    let style: VisualStyle
-    var tints: [Color] = [.init(red: 0.28, green: 0.8, blue: 0.84), .init(red: 1, green: 0.52, blue: 0.22),
-                          .init(red: 0.92, green: 0.74, blue: 0.48), .init(red: 0.42, green: 0.62, blue: 1)]
-
-    var body: some View {
-        let frame = SandFieldDriver.Frame(
-            time: 14,
-            modes: SIMD4(3.2, 5.3, 5.3, 7.5),
-            blend: 0.4,
-            levels: AudioLevels(loudness: 0.5, low: 0.4, mid: 0.35, high: 0.25, centroid: 0.4, transient: 0.1),
-            tints: tints.map(\.rgb),
-            weights: SIMD4(1, 0.9, 0.6, 0),
-            richness: 0.6
-        )
-        Rectangle()
-            .colorEffect(style.shader(frame))
     }
 }
 
@@ -89,6 +74,8 @@ final class SandFieldDriver {
         var weights: SIMD4<Float>
         /// 0 with one sound, 1 from four sounds on: how busy the visual gets
         var richness: Float
+        /// The measured sound wave, `AudioAnalyzer.wavePoints` values in -1...1: the ripples carry its shape
+        var wave: [Float]
     }
 
     /// One colour channel of the shader, owned by a sound while it is in the mix
@@ -104,6 +91,8 @@ final class SandFieldDriver {
     /// The shader blends a fixed number of colours
     private var slots = Array(repeating: Slot(), count: 4)
     private var richness: Float?
+    /// The wave on screen, easing towards each new measurement
+    private var wave = [Float](repeating: 0, count: AudioAnalyzer.wavePoints)
 
     func advance(to date: Date, analyzer: AudioAnalyzer, mix: [(sound: Sound, level: Float?)]) -> Frame {
         let dt = Float(min(max(date.timeIntervalSince(lastDate ?? date), 0), 1.0 / 15))
@@ -136,6 +125,11 @@ final class SandFieldDriver {
         approach(&currentRichness, targetRichness, rate: 1.5)
         richness = currentRichness
 
+        // Steady tones hold their shape, changing sounds morph from one shape into the next
+        let target = analyzer.waveform()
+        let ease = 1 - exp(-12 * dt)
+        for i in wave.indices { wave[i] += (target[i] - wave[i]) * ease }
+
         // Darker sounds give big, simple figures, brighter ones and bigger mixes busier ones
         let base = 1.5 + levels.centroid * 4.5 + currentRichness * 1.2
         let modes = SIMD4<Float>(
@@ -149,7 +143,8 @@ final class SandFieldDriver {
         return Frame(time: time, modes: modes, blend: min(max(blend, 0), 1), levels: levels,
                      tints: slots.map(\.tint),
                      weights: SIMD4(slots.map(\.weight)),
-                     richness: currentRichness)
+                     richness: currentRichness,
+                     wave: wave)
     }
 
     private func updateSlots(mix allSounds: [(sound: Sound, level: Float?)], approach: (inout Float, Float, Float) -> Void) {
@@ -167,7 +162,7 @@ final class SandFieldDriver {
         let activeIDs = Set(mix.map(\.sound.id))
         for i in slots.indices where slots[i].soundID.map({ !activeIDs.contains($0) }) ?? false {
             approach(&slots[i].weight, 0, 1.5)
-            if slots[i].weight < 0.005 { slots[i].soundID = nil }
+            if slots[i].weight < 0.005 { slots[i] = Slot() }
         }
 
         for (sound, level) in mix {

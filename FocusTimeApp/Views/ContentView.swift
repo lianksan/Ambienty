@@ -17,11 +17,12 @@ struct ContentView: View {
     @State private var isSavePresented = false
     @State private var isSettingsPresented = false
     @State private var timerSheetHeight: CGFloat = 240
-    @AppStorage(SettingsKey.visualStyle) private var visualStyle = VisualStyle.sand
     @State private var presetName = ""
-    /// Archived preset name flying from the title into the settings icon
+    /// Archived preset icon and name flying from the header into the archive button
     @State private var flyingTitle: FlyingTitle?
     @State private var titleFrame: CGRect = .zero
+    /// Pill buttons on screen; the background blurs under each of them
+    @State private var pillFrames = PillFrames()
     @State private var settingsFrame: CGRect = .zero
     @State private var archiveCount = 0
     /// Preset being renamed from the title
@@ -39,7 +40,6 @@ struct ContentView: View {
     /// The Presets button shows page dots while the user swipes between items
     @State private var isPaging = false
     /// Width of the Presets pill, so the menu's tap area follows it as its content swaps
-    @State private var presetsPillWidth: CGFloat = 140
     @State private var pagingReset: Task<Void, Never>?
     /// Horizontal offset of the controls while paging between items
     @State private var pageOffset: CGFloat = 0
@@ -47,6 +47,7 @@ struct ContentView: View {
     @Namespace private var transition
 
     private static let bottomBlurRadius: CGFloat = 8
+    private static let pillBlurRadius: CGFloat = 20
     /// How far the controls slide when switching between Custom and presets
     private static let pageTravel: CGFloat = 120
     /// Sounds that fit above the All sounds button before the block stops growing
@@ -68,12 +69,13 @@ struct ContentView: View {
         NavigationStack {
             ZStack(alignment: .bottom) {
                 // The visual steps back as the controls scroll up over it
-                SandFieldView(player: soundPlayer, style: visualStyle)
-                    // Soft blur towards the bottom under the controls, light enough to keep the patterns
-                    .layerEffect(ShaderLibrary.progressiveBlur(.boundingRect,
-                                                               .float(0.45),
-                                                               .float(isAmbientMode ? 0 : Self.bottomBlurRadius)),
-                                 maxSampleOffset: CGSize(width: Self.bottomBlurRadius, height: Self.bottomBlurRadius))
+                // Frosted glass under the pill buttons; the visual fills the screen, so their global
+                // frames are its own coordinates
+                SandFieldView(player: soundPlayer,
+                              glassFrames: isAmbientMode ? [] : Array(pillFrames.frames.values),
+                              glassBlurRadius: Self.pillBlurRadius,
+                              // Light enough to keep the patterns
+                              bottomBlurRadius: isAmbientMode ? 0 : Self.bottomBlurRadius)
                     .blur(radius: isAmbientMode ? 0 : scrollProgress * 18)
                     .overlay(Color.black.opacity(isAmbientMode ? 0 : scrollProgress * 0.5))
                     .background(.black)
@@ -81,6 +83,7 @@ struct ContentView: View {
                     .onTapGesture(perform: enterAmbientMode)
 
                 controls
+                    .environment(\.pillFrames, pillFrames)
 
                 header
                     // Leaves upwards in fullscreen mode, mirroring the All sounds button
@@ -118,7 +121,7 @@ struct ContentView: View {
                     .presentationDetents([.height(timerSheetHeight + TimerSheet.barHeight)])
                     .presentationDragIndicator(.visible)
             }
-            .alert("Save preset", isPresented: $isSavePresented) {
+            .alert("Save mix", isPresented: $isSavePresented) {
                 TextField("Name", text: $presetName)
                 Button("Cancel", role: .cancel) {}
                 Button("Save") {
@@ -128,10 +131,11 @@ struct ContentView: View {
                     // From now on edits go to the new preset
                     selectedPresetID = preset.id
                 }
+                .keyboardShortcut(.defaultAction)
             } message: {
                 Text(soundPlayer.activeSounds.map(\.name).joined(separator: " · "))
             }
-            .alert("Rename preset",
+            .alert("Rename mix",
                    isPresented: Binding(get: { renamingPreset != nil }, set: { if !$0 { renamingPreset = nil } })) {
                 TextField("Name", text: $presetName)
                 Button("Cancel", role: .cancel) {}
@@ -141,6 +145,10 @@ struct ContentView: View {
                         presets.rename(preset, to: name)
                     }
                 }
+                .keyboardShortcut(.defaultAction)
+            } message: {
+                // A message, like Save has, keeps the title left-aligned and bold the same way
+                Text(renamingPreset.map { $0.summary.isEmpty ? "No sounds" : $0.summary } ?? "")
             }
         }
         .statusBarHidden(isAmbientMode)
@@ -186,16 +194,15 @@ struct ContentView: View {
                 let header = visibleRows == 0
                     ? MixListView.emptyHeaderHeight + (currentPreset == nil ? 0 : MixListView.emptyArchiveHeight)
                     : MixListView.headerHeight
-                let iconHeight = currentPreset == nil ? 0 : MixListView.iconHeight
-                let content = header + iconHeight + MixListView.rowHeight * CGFloat(visibleRows) + CGFloat(max(visibleRows - 1, 0))
+                let content = header + MixListView.iconHeight + MixListView.rowHeight * CGFloat(visibleRows) + CGFloat(max(visibleRows - 1, 0))
                 let topSpace = proxy.size.height - content - Self.bottomSpace
                 MixListView(soundPlayer: soundPlayer,
                             timer: timer,
                             topSpace: topSpace,
                             bottomSpace: Self.bottomSpace,
                             title: title,
-                            icon: currentPreset?.symbol,
-                            onIcon: { iconPickingPreset = currentPreset },
+                            icon: currentPreset?.symbol ?? Preset.customIcon,
+                            onIcon: currentPreset.map { preset in { iconPickingPreset = preset } },
                             onTimer: { isTimerPresented = true },
                             onSave: {
                                 presetName = ""
@@ -265,7 +272,7 @@ struct ContentView: View {
             Button {
                 isSettingsPresented = true
             } label: {
-                Image(systemName: "gearshape")
+                Image(systemName: "archivebox")
                     // Nudges when an archived preset lands in it
                     .symbolEffect(.bounce, value: archiveCount)
                     .headerIcon()
@@ -293,45 +300,41 @@ struct ContentView: View {
     /// What is playing: the user's mix or one of the saved presets.
     private var selectMenu: some View {
         Menu {
-            Section {
-                Button {
-                    select(index: 0, paging: false)
-                } label: {
-                    if currentIndex == 0 {
-                        Label("Custom", systemImage: "checkmark")
-                    } else {
-                        Text("Custom")
-                    }
-                }
+            // Pickers give the system checkmark and keep its column for every row, selected or not;
+            // two of them, so the menu draws its divider between Custom and the saved mixes
+            Picker("Custom", selection: mixSelection) {
+                Label("Custom", systemImage: Preset.customIcon).tag(0)
             }
-            Section {
+            .pickerStyle(.inline)
+            Picker("Mixes", selection: mixSelection) {
                 ForEach(Array(presets.presets.enumerated()), id: \.element.id) { offset, preset in
-                    Button {
-                        select(index: offset + 1, paging: false)
-                    } label: {
-                        if offset + 1 == currentIndex {
-                            Label(preset.name, systemImage: "checkmark")
-                        } else {
-                            Text(preset.name)
-                        }
+                    Button {} label: {
+                        // Every row gets its icon, so they line up in one column with Create mix's plus
+                        Text(preset.name)
                         Text(preset.summary.isEmpty ? "No sounds" : preset.summary)
+                        Image(systemName: preset.symbol)
                     }
+                    .tag(offset + 1)
                 }
             }
+            .pickerStyle(.inline)
             Section {
                 Button(action: createPreset) {
-                    Label("Create preset", systemImage: "plus")
+                    Label("Create mix", systemImage: "plus")
                 }
             }
         } label: {
-            // The menu only provides the tap area; the visible pill sits behind it, because
-            // a menu label is redrawn by the system without SwiftUI animations
-            Color.clear
-                .frame(width: presetsPillWidth, height: 44)
+            presetsPill
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .background { presetsPill }
+        // Glass on the menu itself, so the menu grows out of the pill instead of covering it
+        .glass(in: Capsule())
+    }
+
+    /// Index of what plays, as the menu's pickers read and set it
+    private var mixSelection: Binding<Int> {
+        Binding(get: { currentIndex }, set: { select(index: $0, paging: false) })
     }
 
     private var presetsPill: some View {
@@ -341,8 +344,8 @@ struct ContentView: View {
                     .transition(.blurReplace)
             } else {
                 HStack(spacing: 6) {
-                    Text("Presets")
-                        .font(.system(size: 20, weight: .semibold))
+                    Text("Mixes")
+                        .font(.system(size: 17, weight: .semibold))
                     Image(systemName: "chevron.up.chevron.down")
                         .font(.system(size: 12, weight: .semibold))
                 }
@@ -354,11 +357,9 @@ struct ContentView: View {
         .fixedSize()
         .padding(.horizontal, 20)
         .frame(height: 44)
-        .glass(in: Capsule())
         .fixedSize()
         .animation(.smooth(duration: 0.3), value: isPaging)
         .animation(.smooth(duration: 0.3), value: currentIndex)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { presetsPillWidth = $0 }
     }
 
     /// Items to switch between: 0 is the user's mix, then the presets in order.
@@ -443,13 +444,26 @@ struct ContentView: View {
 
     /// Archives the preset while its name flies off into the settings icon.
     private func archive(_ preset: Preset) {
-        flyingTitle = FlyingTitle(text: preset.name, from: titleFrame)
-        // No animation here: the flying copy covers the title as it switches
-        selectedPresetID = nil
+        flyingTitle = FlyingTitle(text: preset.name, icon: preset.symbol, from: titleFrame)
+        let index = presets.presets.firstIndex { $0.id == preset.id } ?? 0
+        let wasPlaying = !soundPlayer.isPaused
         presets.archive(preset)
-        // The preset's sounds go with it: their rows fade away and they stop
+        // On to the mix that takes its place, or the one before it if it was the last;
+        // Custom only once no saved mixes are left.
+        // No animation on the selection: the flying copy covers the title as it switches
+        let remaining = presets.presets
+        let mix: [(sound: Sound, volume: Float)]
+        if remaining.isEmpty {
+            selectedPresetID = nil
+            mix = allSounds.compactMap { sound in customMix[sound.id].map { (sound: sound, volume: $0) } }
+        } else {
+            let next = remaining[min(index, remaining.count - 1)]
+            selectedPresetID = next.id
+            mix = next.sounds
+        }
+        // The archived sounds' rows fade away as the next mix's come in
         withAnimation(.easeInOut(duration: 0.4)) {
-            soundPlayer.clear()
+            soundPlayer.apply(mix, startPlaying: wasPlaying)
         }
         withAnimation(.easeInOut(duration: 0.5)) {
             flyingTitle?.phase = .landed
@@ -507,11 +521,13 @@ private struct PageDots: View {
 struct FlyingTitle {
     enum Phase { case start, landed, gone }
     let text: String
+    let icon: String
+    /// Frame of the icon and name together
     let from: CGRect
     var phase = Phase.start
 }
 
-/// Copy of the title that travels to `target`, shrinking and fading on the way.
+/// Copy of the icon and title that travels to `target`, shrinking and fading on the way.
 private struct FlyingTitleView: View {
     let title: FlyingTitle
     let target: CGRect
@@ -520,11 +536,15 @@ private struct FlyingTitleView: View {
         let isAway = title.phase != .start
         let point = isAway ? CGPoint(x: target.midX, y: target.midY)
                            : CGPoint(x: title.from.midX, y: title.from.midY)
-        Text(title.text)
-            .font(.system(size: 40, weight: .bold))
-            .foregroundStyle(.white)
-            .lineLimit(1)
-            .fixedSize()
+        VStack(spacing: 0) {
+            Image(systemName: title.icon)
+                .frame(height: MixListView.iconHeight)
+            Text(title.text)
+                .lineLimit(1)
+        }
+        .font(.system(size: 40, weight: .bold))
+        .foregroundStyle(.white)
+        .fixedSize()
             // Shrinks and blurs on the way, then vanishes into the icon
             .scaleEffect(isAway ? 0.15 : 1)
             .blur(radius: isAway ? 6 : 0)
@@ -624,7 +644,7 @@ private struct Scrim: View {
 }
 
 /// Grid of icons for a preset; picking one applies it and closes the sheet,
-/// the dice button applies a random one and keeps it open.
+/// and so does the dice button with a random one.
 private struct PresetIconPicker: View {
     @State var selection: String
     var onPick: (String) -> Void
@@ -633,54 +653,60 @@ private struct PresetIconPicker: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 56), spacing: 8)], spacing: 8) {
-                    ForEach(Preset.icons, id: \.self) { icon in
-                        Button {
-                            onPick(icon)
-                            dismiss()
-                        } label: {
-                            Image(systemName: icon)
-                                .font(.system(size: 24, weight: .semibold))
-                                .frame(maxWidth: .infinity)
-                                .frame(height: 56)
-                                // Only the current icon gets a tile
-                                .background {
-                                    if icon == selection {
-                                        RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                            .fill(.white.opacity(0.2))
-                                            .strokeBorder(.white, lineWidth: 2)
-                                    }
+                VStack(alignment: .leading, spacing: 24) {
+                    ForEach(Preset.iconSections, id: \.title) { section in
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(section.title)
+                                .font(.system(size: 20, weight: .semibold))
+                                .accessibilityAddTraits(.isHeader)
+                            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 6), spacing: 4) {
+                                ForEach(section.icons, id: \.self) { icon in
+                                    iconButton(icon)
                                 }
-                                .contentShape(Rectangle())
+                            }
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(icon)
-                        .accessibilityAddTraits(icon == selection ? .isSelected : [])
                     }
                 }
-                .padding(16)
+                .foregroundStyle(.white)
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
+                .padding(.bottom, 40)
             }
-            .navigationTitle("Иконка пресета")
-            .navigationBarTitleDisplayMode(.inline)
+            .sheetTitle("Change icon")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    if #available(iOS 26.0, *) {
-                        Button(role: .close) { dismiss() }
-                    } else {
-                        Button("Done") { dismiss() }
-                    }
+                    SheetCloseButton()
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button {
+                    SheetIconButton(systemImage: "dice") {
                         guard let icon = Preset.icons.filter({ $0 != selection }).randomElement() else { return }
                         selection = icon
                         onPick(icon)
-                    } label: {
-                        Image(systemName: "dice")
+                        dismiss()
                     }
                     .accessibilityLabel("Random icon")
                 }
             }
         }
+    }
+
+    private func iconButton(_ icon: String) -> some View {
+        let isSelected = icon == selection
+        return Button {
+            onPick(icon)
+            dismiss()
+        } label: {
+            Image(systemName: icon)
+                .font(.system(size: 20, weight: .medium))
+                .foregroundStyle(isSelected ? Color(white: 0x11 / 255) : .white)
+                .frame(maxWidth: .infinity)
+                .frame(height: 44)
+                .background(isSelected ? Color.white : .white.opacity(0.05),
+                            in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(icon)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

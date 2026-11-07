@@ -6,35 +6,33 @@ import WrappingHStack
 struct AllSoundsSheet: View {
     @ObservedObject var soundPlayer: SoundPlayer
     @Environment(\.dismiss) private var dismiss
-    /// Thunder over rain; there is no thunder audio yet, so it is only a switch for now
-    @AppStorage("thunder") private var isThunderOn = false
     /// What Clear removed, until something new plays
     @State private var clearedMix: [(sound: Sound, volume: Float)]?
+    /// Whether the cleared mix was playing; Undo brings a paused mix back paused
+    @State private var wasPlayingBeforeClear = true
 
     var body: some View {
         NavigationStack {
             sounds
-                .navigationTitle("All sounds")
-                .navigationBarTitleDisplayMode(.inline)
+                .sheetTitle("All sounds")
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {
-                        closeButton
+                        SheetCloseButton()
                     }
                     // Clear and Undo are separate items, so the toolbar swaps them with its own
                     // standard transition instead of morphing one label into the other
                     if let mix = clearedMix {
                         ToolbarItem(id: "undo", placement: .topBarTrailing) {
-                            Button {
-                                withAnimation(.snappy) { soundPlayer.apply(mix) }
-                            } label: {
-                                Image(systemName: "arrow.uturn.backward")
+                            SheetIconButton(systemImage: "arrow.uturn.backward") {
+                                withAnimation(.snappy) { soundPlayer.apply(mix, startPlaying: wasPlayingBeforeClear) }
                             }
                             .accessibilityLabel("Undo clear")
                         }
                     } else {
                         ToolbarItem(id: "clear", placement: .topBarTrailing) {
-                            Button("Clear") {
+                            SheetTextButton("Clear") {
                                 let mix = soundPlayer.activeSounds.map { (sound: $0, volume: soundPlayer.volume(of: $0)) }
+                                wasPlayingBeforeClear = !soundPlayer.isPaused
                                 withAnimation(.snappy) { soundPlayer.clear() }
                                 withAnimation { clearedMix = mix }
                             }
@@ -49,20 +47,9 @@ struct AllSoundsSheet: View {
         }
     }
 
-    @ViewBuilder
-    private var closeButton: some View {
-        if #available(iOS 26.0, *) {
-            Button(role: .close) { dismiss() }
-        } else {
-            Button { dismiss() } label: {
-                Image(systemName: "xmark")
-            }
-        }
-    }
-
     private var sounds: some View {
         ScrollView(.vertical, showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 28) {
+            VStack(alignment: .leading, spacing: 24) {
                 let groups = allGroups
                 ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
                     // Divider wherever the kind of sound changes between neighbours
@@ -81,32 +68,38 @@ struct AllSoundsSheet: View {
     }
 
     private func groupView(_ group: SoundGroup) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 4) {
                 if let icon = group.icon {
                     Image(systemName: icon)
+                        .font(.system(size: 16, weight: .medium))
                 }
                 Text(group.title)
+                    .font(.system(size: 20, weight: .semibold))
             }
-            .font(.system(size: 24, weight: .semibold))
             .padding(.horizontal, 16)
 
-            if group.scrollsHorizontally {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 4) { chips(group) }
-                        .padding(.horizontal, 16)
-                }
-            } else {
-                WrappingHStack(alignment: .leading, horizontalSpacing: 4, verticalSpacing: 4) {
-                    chips(group)
-                }
-                .padding(.horizontal, 16)
-            }
-
-            if group.id == "rain" {
-                thunderToggle(enabled: group.sounds.contains(where: soundPlayer.isActive))
+            if let subtitle = group.subtitle {
+                Text(subtitle)
+                    .font(.system(size: 13))
+                    .opacity(0.5)
                     .padding(.horizontal, 16)
             }
+
+            Group {
+                if group.scrollsHorizontally {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 4) { chips(group) }
+                            .padding(.horizontal, 16)
+                    }
+                } else {
+                    WrappingHStack(alignment: .leading, horizontalSpacing: 4, verticalSpacing: 4) {
+                        chips(group)
+                    }
+                    .padding(.horizontal, 16)
+                }
+            }
+            .padding(.top, 6)
         }
         .foregroundStyle(.white)
     }
@@ -120,17 +113,6 @@ struct AllSoundsSheet: View {
                 withAnimation(.snappy) { soundPlayer.select(sound) }
             }
         }
-    }
-
-    private func thunderToggle(enabled: Bool) -> some View {
-        Toggle(isOn: $isThunderOn) {
-            Label("Thunder", systemImage: "bolt.fill")
-                .font(.system(size: 20, weight: .medium))
-        }
-        .fixedSize()
-        .padding(.vertical, 8)
-        .disabled(!enabled)
-        .opacity(enabled ? 1 : 0.3)
     }
 }
 
@@ -153,11 +135,11 @@ private struct SoundChip: View {
                 Text(sound.name)
                 if sound.stages > 0 {
                     StageDots(count: sound.stages, current: isActive ? stage : nil)
-                        .opacity(isActive ? 1 : 0.4)
+                        .opacity(isActive ? 1 : (sound.isAvailable ? 0.4 : 0.3))
                 }
             }
-            .font(.system(size: 20, weight: .medium))
-            .foregroundStyle(isActive ? Color(white: 0.07) : .white)
+            .font(.system(size: 17))
+            .foregroundStyle(isActive ? Color(white: 0x11 / 255) : .white)
             .opacity(sound.isAvailable ? 1 : 0.7)
             .frame(height: 44)
             .padding(.horizontal, 12)
@@ -176,27 +158,36 @@ private struct SoundChip: View {
     @ViewBuilder
     private var background: some View {
         if !sound.isAvailable {
-            chipShape.stroke(.white.opacity(0.2), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+            if shape == .capsule {
+                Capsule().strokeBorder(.white.opacity(0.1), lineWidth: 1)
+            } else {
+                RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(.white.opacity(0.1), lineWidth: 1)
+            }
         } else {
             chipShape.fill(isActive ? Color.white : .white.opacity(0.05))
         }
     }
 }
 
-/// Vertical dots showing which variation of a sound plays.
+/// Dots showing which variation of a sound plays, two to a column, columns side by side.
 private struct StageDots: View {
     let count: Int
     let current: Int?
 
     var body: some View {
-        VStack(spacing: 2) {
-            ForEach(0..<count, id: \.self) { index in
-                Circle()
-                    .fill(index == current ? AnyShapeStyle(.foreground) : AnyShapeStyle(.clear))
-                    .strokeBorder(.foreground, lineWidth: 1)
-                    .frame(width: 4, height: 4)
+        HStack(alignment: .top, spacing: 2) {
+            ForEach(Array(stride(from: 0, to: count, by: 2)), id: \.self) { first in
+                VStack(spacing: 4) {
+                    ForEach(first..<min(first + 2, count), id: \.self) { index in
+                        Circle()
+                            .fill(index == current ? AnyShapeStyle(.foreground) : AnyShapeStyle(.clear))
+                            .strokeBorder(.foreground, lineWidth: 1)
+                            .frame(width: 4, height: 4)
+                    }
+                }
             }
         }
+        .frame(height: 12)
         .padding(.leading, 2)
     }
 }
@@ -217,28 +208,22 @@ struct TimerSheet: View {
 
     /// Space the sheet adds for its navigation bar, beyond what the system already reserves
     static let barHeight: CGFloat = 36
+    /// Room for two rows of duration chips, which is also enough for the countdown and its chips
+    private static let optionsHeight: CGFloat = 56 * 2 + 6 + 8
 
     var body: some View {
         NavigationStack {
             content
-                .navigationBarTitleDisplayMode(.inline)
+                .sheetTitle("Sleep timer")
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {
-                        if #available(iOS 26.0, *) {
-                            Button(role: .close) { dismiss() }
-                        } else {
-                            Button { dismiss() } label: { Image(systemName: "xmark") }
-                        }
+                        SheetCloseButton()
                     }
                     ToolbarItem(placement: .topBarTrailing) {
                         if timer.remaining != nil {
-                            Button(role: .destructive) {
+                            SheetTextButton("Cancel") {
                                 withAnimation(.snappy) { timer.cancel() }
-                            } label: {
-                                Text("Cancel")
-                                    .foregroundStyle(.red)
                             }
-                            .tint(.red)
                         }
                     }
                 }
@@ -246,28 +231,24 @@ struct TimerSheet: View {
     }
 
     private var content: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 12) {
             if let remaining = timer.remaining {
-                VStack(spacing: 4) {
-                    Text("Will be stopped in")
-                        .font(.system(size: 24, weight: .semibold))
-                    Text(remaining.spelledDuration)
-                        .font(.system(size: 44, weight: .bold))
-                        .monospacedDigit()
-                        .contentTransition(.numericText(countsDown: true))
-                        .animation(.snappy, value: remaining)
-                }
+                Text(remaining.spelledDuration)
+                    .font(.system(size: 44, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .contentTransition(.numericText(countsDown: true))
+                    .animation(.snappy, value: remaining)
                 chips(extensions) { timer.add(seconds: $0) }
             } else {
-                Text("Stop playing after")
-                    .font(.system(size: 24, weight: .semibold))
                 chips(durations) { seconds in
                     withAnimation(.snappy) { timer.start(seconds: seconds) }
                 }
             }
         }
+        // Both states get the same height, so the sheet doesn't jump when the timer starts or stops
+        .frame(height: Self.optionsHeight)
         .foregroundStyle(.white)
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 20)
         // The sheet keeps ~18 pt of its own below the content, so the top gets that much
         // more padding; the visible space above and below then comes out equal
         .padding(.top, 26)
@@ -294,7 +275,7 @@ private struct TimerChipStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 20, weight: .medium))
+            .font(.system(size: 20, weight: .medium, design: .rounded))
             .foregroundStyle(tint?.label ?? .white)
             .frame(height: 56)
             .padding(.horizontal, 20)
@@ -316,19 +297,14 @@ extension Int {
 
 // MARK: - Sounds
 
-/// Small icon of a sound for lists: its symbol, or a dot in its colour.
+/// Small icon of a sound for lists: its own symbol, or its group's for generated sounds that have none.
 struct SoundGlyph: View {
     let sound: Sound
     let size: CGFloat
+    var weight: Font.Weight = .medium
 
     var body: some View {
-        if let icon = sound.icon {
-            Image(systemName: icon)
-                .font(.system(size: size * 0.9, weight: .semibold))
-        } else {
-            Circle()
-                .fill(sound.tint)
-                .frame(width: size, height: size)
-        }
+        Image(systemName: sound.icon ?? group(of: sound)?.icon ?? "speaker.wave.2.fill")
+            .font(.system(size: size, weight: weight))
     }
 }

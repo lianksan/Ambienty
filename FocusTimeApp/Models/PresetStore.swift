@@ -20,16 +20,30 @@ struct Preset: Identifiable, Codable, Equatable {
     var symbol: String { icon ?? Self.defaultIcon }
 
     static let defaultIcon = "sparkles"
+    /// Fixed icon of the user's own mix (Custom), which is not a saved preset
+    static let customIcon = "hammer.fill"
 
-    /// Icons to pick from
-    static let icons = [
-        "sparkles", "tree.fill", "leaf.fill", "mountain.2.fill", "tent.fill", "bird.fill",
-        "cloud.rain.fill", "cloud.bolt.rain.fill", "cloud.fog.fill", "snowflake", "wind", "drop.fill",
-        "water.waves", "sailboat.fill", "beach.umbrella.fill", "sun.max.fill", "moon.stars.fill", "flame.fill",
-        "tram.fill", "car.fill", "airplane", "building.2.fill", "house.fill", "bed.double.fill",
-        "cup.and.saucer.fill", "book.fill", "laptopcomputer", "brain.head.profile", "figure.mind.and.body", "headphones",
-        "music.note", "waveform", "heart.fill", "star.fill", "bolt.fill", "pawprint.fill"
+    /// Icons to pick from, grouped as the picker shows them
+    static let iconSections: [(title: String, icons: [String])] = [
+        ("Nature", ["tree.fill", "leaf.fill", "mountain.2.fill", "tent.fill", "flame.fill", "camera.macro",
+                    "laurel.leading", "carrot.fill", "globe.europe.africa.fill"]),
+        ("Animals", ["bird.fill", "pawprint.fill", "cat.fill", "dog.fill", "hare.fill", "tortoise.fill",
+                     "fish.fill", "ladybug.fill", "ant.fill"]),
+        ("Weather", ["cloud.rain.fill", "cloud.bolt.rain.fill", "cloud.fog.fill", "cloud.fill", "cloud.snow.fill", "cloud.sun.fill",
+                     "snowflake", "wind", "tornado", "rainbow", "sun.max.fill", "sunrise.fill",
+                     "sunset.fill", "moon.fill", "moon.stars.fill", "thermometer.snowflake", "bolt.fill", "sparkle"]),
+        ("Water", ["drop.fill", "drop.halffull", "humidity.fill", "water.waves", "bubbles.and.sparkles.fill", "shower.fill",
+                   "bathtub.fill", "sailboat.fill", "ferry.fill", "beach.umbrella.fill"]),
+        ("Places & travel", ["house.fill", "bed.double.fill", "sofa.fill", "fireplace.fill", "lamp.desk.fill", "cup.and.saucer.fill",
+                             "building.2.fill", "building.columns.fill", "books.vertical.fill", "tram.fill", "train.side.front.car", "bus.fill",
+                             "car.fill", "bicycle", "airplane", "map.fill", "globe.americas.fill"]),
+        ("Focus", ["book.fill", "laptopcomputer", "brain.head.profile", "lightbulb.fill", "target", "hourglass",
+                   "pencil.and.scribble", "paintbrush.pointed.fill", "graduationcap.fill", "puzzlepiece.fill", "gamecontroller.fill", "eye.fill"]),
+        ("Calm & mood", ["figure.mind.and.body", "figure.yoga", "figure.walk", "zzz", "heart.fill", "star.fill",
+                         "sparkles", "infinity", "hand.raised.fill", "gift.fill", "crown.fill", "bell.fill"]),
+        ("Music", ["headphones", "music.note", "waveform", "music.mic", "guitars.fill", "pianokeys", "radio.fill"])
     ]
+    static let icons = iconSections.flatMap(\.icons)
 
     var summary: String {
         sounds.map(\.sound.name).joined(separator: " · ")

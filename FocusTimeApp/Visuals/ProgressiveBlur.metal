@@ -22,3 +22,5 @@ using namespace metal;
     }
     return sum / half(samples);
 }
+
+
