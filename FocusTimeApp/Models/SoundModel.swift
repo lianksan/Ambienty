@@ -1,5 +1,4 @@
 import Foundation
-import SwiftUI
 
 /// Where a sound's audio comes from.
 enum SoundSource: Equatable {
@@ -11,16 +10,38 @@ enum SoundSource: Equatable {
     case unavailable
 }
 
+/// How a sound's lines behave in the background nebula. The shape of a line is always the
+/// sound's real loudness over the last second; the character sets how strongly that shows
+/// and how the line sways on its own. `ThreadProfile` holds the numbers.
+enum ThreadCharacter {
+    /// Calm: tones, hums, engines
+    case steady
+    /// Even beats: binaural beats, rotors, machines
+    case pulse
+    /// Fine texture: rain, noise, running water
+    case grain
+    /// Wide slow sway: sea waves, wind, deep water
+    case swell
+    /// Restless: insects
+    case flutter
+    /// Knocks: trains, clockwork
+    case rhythm
+    /// Sparse bursts: fire, birds, typing, bubbles
+    case flicker
+}
+
 struct Sound: Identifiable, Equatable, Hashable {
     /// Stable across launches ("nature.river"); presets store it
     let id: String
     let name: String
     let icon: String?
     let source: SoundSource
-    /// Colour of the visual for this sound
-    let tint: Color
     /// Variations a tap cycles through while the sound plays; 0 means none
     var stages = 0
+    /// How this sound's lines move in the background
+    var character: ThreadCharacter = .steady
+    /// Colour of this sound's lines in the background, RGB 0...1
+    var tint = SIMD3<Float>(0.75, 0.85, 1)
 
     var isAvailable: Bool { source != .unavailable }
 
@@ -36,8 +57,6 @@ struct SoundGroup: Identifiable {
     var subtitle: String? = nil
     /// Only one sound of the group plays at a time (shown as squarer chips)
     var isExclusive = false
-    /// Laid out as one scrolling row instead of wrapping lines
-    var scrollsHorizontally = false
     let sounds: [Sound]
 }
 

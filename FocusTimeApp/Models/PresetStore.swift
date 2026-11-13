@@ -122,8 +122,8 @@ final class PresetStore: ObservableObject {
     }
 
     private static let starters = [
-        Preset(name: "Summer forest", icon: "tree.fill", volumes: ["nature.waterfall": 0.6, "nature.ocean": 0.4, "noise.brown": 0.3]),
-        Preset(name: "Chill rain", icon: "cloud.rain.fill", volumes: ["rain.window": 1.0, "noise.brown": 0.5]),
-        Preset(name: "Night train", icon: "tram.fill", volumes: ["urban.train": 0.8, "rain.window": 0.5])
+        Preset(name: "Summer forest", icon: "tree.fill", volumes: ["nature.waterfall": 0.6, "nature.birds": 0.4, "noise.brown": 0.3]),
+        Preset(name: "Chill rain", icon: "cloud.rain.fill", volumes: ["rain.steady": 1.0, "noise.brown": 0.5]),
+        Preset(name: "Night train", icon: "tram.fill", volumes: ["urban.train": 0.8, "rain.light": 0.5])
     ]
 }

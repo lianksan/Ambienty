@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Scrollable content over the visual: empty space, title, playback actions and the mix,
+/// Scrollable content of the main screen: empty space, title, playback actions and the mix,
 /// built as a List so sound rows get native swipe-to-delete.
 struct MixListView: View {
     @ObservedObject var soundPlayer: SoundPlayer
@@ -23,27 +23,34 @@ struct MixListView: View {
     /// Hides the title while a copy of the old one flies away from its place
     var isTitleHidden = false
     var onTapBackground: () -> Void
-    /// Horizontal drag over the visual, in screen points, while the finger moves
+    /// Horizontal drag over the empty space, in screen points, while the finger moves
     var onPageDrag: (CGFloat) -> Void
     /// Drag released: translation and predicted end translation
     var onPageDragEnd: (_ translation: CGFloat, _ predicted: CGFloat) -> Void
-    /// 0 at rest, 1 once the content has scrolled up far enough
+    /// Highest the title may go once every sound shows; more sounds than fit scroll under it
+    var extendedTop: CGFloat
+    /// Height of the title, buttons and every sound
+    var contentHeight: CGFloat
+    /// Height of the list on screen
+    var viewportHeight: CGFloat
+    /// 0 at rest ... 1 once the sounds have scrolled up over the background
     @Binding var scrollProgress: CGFloat
 
-    /// Whether the current drag is horizontal paging; nil until the direction is clear
-    @State private var isPagingDrag: Bool?
     /// Counts taps on Custom's icon or name, each one shakes them
     @State private var headerWiggles = 0
 
-    static let headerHeight: CGFloat = 48 + 16 + 56 + 24
+    static let headerHeight: CGFloat = 53 + 16 + 56 + 20
     /// Without sounds the hint sits closer to the title and the bottom
-    static let emptyHeaderHeight: CGFloat = 48 + 8 + 28 + 8
+    static let emptyHeaderHeight: CGFloat = 53 + 8 + 28 + 8
     /// Extra height the preset icon adds above the title
-    static let iconHeight: CGFloat = 48
+    static let iconHeight: CGFloat = 53
     /// Extra height the Archive button adds above the hint of a preset without sounds;
     /// the hint also loses its pull towards the title
     static let emptyArchiveHeight: CGFloat = 8 + 56 + 16
-    static let rowHeight: CGFloat = 56
+    static let rowHeight: CGFloat = 52
+    /// Mix icon and name: SF Pro Bold 44 pt, larger than any text style; fixed, since the layout
+    /// above is computed from `iconHeight`
+    static let titleFont = Font.system(size: 44, weight: .bold)
     /// Buttons and the empty-state hint swap without overlapping: the old one goes first
     private static let swapTransition = AnyTransition.asymmetric(
         insertion: .opacity.animation(.easeOut(duration: 0.2).delay(0.15)),
@@ -51,16 +58,26 @@ struct MixListView: View {
     /// Blur of a row that sits at the very bottom edge
     static let maxBottomBlur: CGFloat = 8
 
+    /// Scroll that reveals every sound, still sitting on the bottom: the list's end, or as far as
+    /// brings the title up to `extendedTop` when there are more sounds than fit on screen
+    private var extendedOffset: CGFloat {
+        let end = topSpace + contentHeight + bottomSpace - viewportHeight
+        return max(min(end, topSpace - extendedTop), 0)
+    }
+
     var body: some View {
         List {
-            // Empty space above the controls shows the visual; tapping it toggles playback
+            // Empty space above the controls; tapping it enters fullscreen
             Color.clear
                 .frame(height: topSpace)
                 // Controls glide to their new place as sounds come and go
                 .animation(.easeInOut(duration: 0.4), value: topSpace)
                 .contentShape(Rectangle())
                 .onTapGesture(perform: onTapBackground)
-                .simultaneousGesture(pagingDrag)
+                // Sideways only, so a vertical swipe here still scrolls the list
+                .gesture(SidewaysPan(onChanged: onPageDrag, onEnded: onPageDragEnd))
+                // Released anywhere between, the list settles showing either the first sounds or all of them
+                .background(TwoStopSnap(extendedOffset: extendedOffset))
                 .onGeometryChange(for: CGFloat.self) { $0.frame(in: .scrollView).minY } action: { y in
                     // y is 0 at rest and goes negative as the content scrolls up
                     scrollProgress = min(max(-y / 240, 0), 1)
@@ -71,7 +88,7 @@ struct MixListView: View {
                 // Swiping over the title and buttons switches items too; taps still reach the buttons.
                 // The shape makes the gaps between them catch the swipe as well
                 .contentShape(Rectangle())
-                .modifier(HeaderPaging(drag: pagingDrag, onChanged: onPageDrag, onEnded: onPageDragEnd))
+                .gesture(SidewaysPan(onChanged: onPageDrag, onEnded: onPageDragEnd))
                 .plainListRow()
 
             let sounds = soundPlayer.activeSounds
@@ -90,11 +107,11 @@ struct MixListView: View {
                     sound: sound,
                     volume: Binding(get: { soundPlayer.volume(of: sound) },
                                     set: { soundPlayer.setVolume($0, for: sound) }),
-                    isFirst: sound == sounds.first,
-                    isLast: sound == sounds.last,
                     bottomFadeHeight: bottomSpace
                 )
-                .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+                // Full width with the padding inside, so the slider knob and the blur aren't cut
+                // at the sides
+                .plainListRow()
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
                 .transition(.opacity)
@@ -115,29 +132,9 @@ struct MixListView: View {
                 .plainListRow()
         }
         .listStyle(.plain)
-        // Nothing to reveal until there are more sounds than fit above the All sounds button
-        .scrollDisabled(soundPlayer.activeSounds.count < 3)
         .scrollContentBackground(.hidden)
         .scrollIndicators(.hidden)
         .environment(\.defaultMinListRowHeight, 0)
-    }
-
-    /// Horizontal drag that pages between the user's mix and presets.
-    /// Global space, because the list itself moves with the drag.
-    private var pagingDrag: some Gesture {
-        DragGesture(minimumDistance: 12, coordinateSpace: .global)
-            .onChanged { value in
-                if isPagingDrag == nil {
-                    isPagingDrag = abs(value.translation.width) > abs(value.translation.height)
-                }
-                if isPagingDrag == true { onPageDrag(value.translation.width) }
-            }
-            .onEnded { value in
-                if isPagingDrag == true {
-                    onPageDragEnd(value.translation.width, value.predictedEndTranslation.width)
-                }
-                isPagingDrag = nil
-            }
     }
 
     private var header: some View {
@@ -148,8 +145,8 @@ struct MixListView: View {
                 } label: {
                     Image(systemName: icon)
                         // Same size as the title, in a box as tall as its line
-                        .font(.system(size: 40, weight: .bold))
-                        .foregroundStyle(.white)
+                        .font(MixListView.titleFont)
+                        .foregroundStyle(.primary)
                         .frame(height: Self.iconHeight)
                         // Switching mixes swaps the icon at once, without a transition
                         .transaction(value: icon) { $0.animation = nil }
@@ -164,8 +161,8 @@ struct MixListView: View {
                     if let onRename { onRename() } else { headerWiggles += 1 }
                 } label: {
                     Text(title)
-                        .font(.system(size: 40, weight: .bold))
-                        .foregroundStyle(.white)
+                        .font(MixListView.titleFont)
+                        .foregroundStyle(.primary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
                         .contentShape(Rectangle())
@@ -198,7 +195,7 @@ struct MixListView: View {
                     // An empty preset can still be archived
                     if let emptyArchive {
                         Button(action: emptyArchive) {
-                            HStack(spacing: 8) {
+                            HStack(spacing: 6) {
                                 Image(systemName: "archivebox.fill")
                                 Text("Archive")
                             }
@@ -207,8 +204,8 @@ struct MixListView: View {
                     }
 
                     Text("Select any sound")
-                        .font(.system(size: 20, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.6))
+                        .font(.title3)
+                        .foregroundStyle(.secondary)
                         .frame(height: 28)
                 }
                 .padding(.top, emptyArchive == nil ? -8 : 0)
@@ -225,12 +222,13 @@ struct MixListView: View {
 
                     Button(action: onTimer) {
                         if let remaining = timer.remaining {
-                            Text(remaining.timerString)
+                            Text(remaining.timerButtonString)
                                 .monospacedDigit()
                                 .contentTransition(.numericText(countsDown: true))
                         } else {
-                            HStack(spacing: 8) {
+                            HStack(spacing: 6) {
                                 Image(systemName: "timer")
+                                    .font(.callout)
                                 Text("Timer")
                             }
                         }
@@ -243,14 +241,14 @@ struct MixListView: View {
                         archiveButton(action: onArchive)
                     } else {
                         Button("Save", action: onSave)
-                            .buttonStyle(PillButtonStyle(horizontalPadding: 24))
+                            .buttonStyle(PillButtonStyle(horizontalPadding: 20))
                     }
                 }
                 .transition(Self.swapTransition)
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(.bottom, soundPlayer.activeSounds.isEmpty ? 8 : 24)
+        .padding(.bottom, soundPlayer.activeSounds.isEmpty ? 8 : 20)
     }
 
     private func archiveButton(action: @escaping () -> Void) -> some View {
@@ -266,8 +264,6 @@ struct MixListView: View {
 struct SoundVolumeRow: View {
     let sound: Sound
     @Binding var volume: Float
-    var isFirst: Bool
-    var isLast: Bool
     /// Zone at the bottom of the screen where the row blurs progressively
     var bottomFadeHeight: CGFloat
 
@@ -287,60 +283,102 @@ struct SoundVolumeRow: View {
     }
 
     var body: some View {
+        // Name and slider split the row in half
         HStack(spacing: 4) {
-            SoundGlyph(sound: sound, size: 16)
-                .frame(width: 28)
-            Text(sound.name)
-                .font(.system(size: 20, weight: .medium))
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .frame(width: 120, alignment: .leading)
+            HStack(spacing: 4) {
+                SoundGlyph(sound: sound)
+                    .frame(width: 26)
+                Text(sound.name)
+                    .font(.title3.weight(.semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
             Slider(value: magneticVolume, in: 0...SoundPlayer.maxVolume)
-                .tint(.white)
+                .tint(.primary)
+                .frame(maxWidth: .infinity)
                 // A light tap each time the slider settles on a magnetic point
                 .sensoryFeedback(.impact(weight: .light), trigger: snappedPoint) { _, point in point != nil }
         }
-        .foregroundStyle(.white)
-        // Content of rows sinking into the bottom zone blurs more the deeper they are.
-        // The row background and its rounded shape stay sharp, so corners never change
-        // and there are no seams between neighbouring rows
+        .foregroundStyle(.primary)
+        // Content of rows sinking into the bottom zone blurs more the deeper they are
         .visualEffect { [bottomFadeHeight] content, proxy in
             let fadeTop = UIScreen.main.bounds.height - bottomFadeHeight
             let depth = min(max((proxy.frame(in: .global).midY - fadeTop) / bottomFadeHeight, 0), 1)
             return content.blur(radius: depth * MixListView.maxBottomBlur)
         }
-        // No card behind the rows: they sit straight on the darkened, blurred background
+        // No card behind the rows: they sit straight on the darkened, blurred background.
+        // Not clipped, so the knob at either end and the blur keep their edges
         .frame(height: MixListView.rowHeight)
-        .clipShape(shape)
-        .contentShape(shape)
-    }
-
-    private var shape: UnevenRoundedRectangle {
-        let top: CGFloat = isFirst ? 24 : 0, bottom: CGFloat = isLast ? 24 : 0
-        return UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: bottom,
-                                      bottomTrailingRadius: bottom, topTrailingRadius: top,
-                                      style: .continuous)
+        .padding(.horizontal, 16)
+        .contentShape(Rectangle())
     }
 }
 
-/// Paging over the title and action buttons. On iOS 18+ a UIKit pan that only starts on
-/// sideways movement, so it beats the buttons to a swipe yet leaves taps and vertical
-/// scrolling alone; earlier systems fall back to the SwiftUI drag.
-private struct HeaderPaging<G: Gesture>: ViewModifier {
-    let drag: G
-    let onChanged: (CGFloat) -> Void
-    let onEnded: (_ translation: CGFloat, _ predicted: CGFloat) -> Void
+/// Scroll settles either at the top (the first sounds) or at `extendedOffset` (all sounds);
+/// past that, mixes too long for the screen scroll freely.
+/// `List` ignores `scrollTargetBehavior`, so this works on its own UIKit scroll view: when the
+/// finger lifts, it projects the throw the way UIKit does and settles at the nearer of the two.
+private struct TwoStopSnap: UIViewRepresentable {
+    var extendedOffset: CGFloat
 
-    func body(content: Content) -> some View {
-        if #available(iOS 18.0, *) {
-            content.gesture(SidewaysPan(onChanged: onChanged, onEnded: onEnded))
-        } else {
-            content.simultaneousGesture(drag)
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeUIView(context: Context) -> FinderView {
+        let view = FinderView()
+        view.isUserInteractionEnabled = false
+        view.onScrollView = { [coordinator = context.coordinator] in coordinator.attach($0) }
+        return view
+    }
+
+    func updateUIView(_ view: FinderView, context: Context) {
+        context.coordinator.extendedOffset = extendedOffset
+    }
+
+    /// Finds the scroll view it sits in once it is on screen.
+    final class FinderView: UIView {
+        var onScrollView: ((UIScrollView) -> Void)?
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            var view = superview
+            while let current = view, !(current is UIScrollView) { view = current.superview }
+            if let scrollView = view as? UIScrollView { onScrollView?(scrollView) }
+        }
+    }
+
+    final class Coordinator: NSObject {
+        var extendedOffset: CGFloat = 0
+        private weak var scrollView: UIScrollView?
+
+        func attach(_ scrollView: UIScrollView) {
+            guard scrollView !== self.scrollView else { return }
+            self.scrollView?.panGestureRecognizer.removeTarget(self, action: nil)
+            self.scrollView = scrollView
+            scrollView.panGestureRecognizer.addTarget(self, action: #selector(panned(_:)))
+        }
+
+        @objc private func panned(_ pan: UIPanGestureRecognizer) {
+            guard pan.state == .ended, let scrollView, extendedOffset > 0 else { return }
+            let top = -scrollView.adjustedContentInset.top
+            let offset = scrollView.contentOffset.y - top
+            // Where UIKit's normal deceleration would stop
+            let rate = UIScrollView.DecelerationRate.normal.rawValue
+            let velocity = -pan.velocity(in: scrollView).y / 1000
+            let projected = offset + velocity * rate / (1 - rate)
+            // Further down a long mix it scrolls freely
+            guard offset < extendedOffset || projected < extendedOffset else { return }
+            let target = projected < extendedOffset / 2 ? 0 : extendedOffset
+            // After UIKit starts its own deceleration, which this replaces
+            DispatchQueue.main.async {
+                scrollView.setContentOffset(CGPoint(x: scrollView.contentOffset.x, y: target + top), animated: true)
+            }
         }
     }
 }
 
-@available(iOS 18.0, *)
+/// Paging over the title and action buttons: a UIKit pan that only starts on sideways
+/// movement, so it beats the buttons to a swipe yet leaves taps and vertical scrolling alone.
 private struct SidewaysPan: UIGestureRecognizerRepresentable {
     let onChanged: (CGFloat) -> Void
     let onEnded: (_ translation: CGFloat, _ predicted: CGFloat) -> Void
@@ -378,28 +416,24 @@ private struct SidewaysPan: UIGestureRecognizerRepresentable {
     }
 }
 
-/// Big glass button at the bottom that opens the full sound library.
+/// Glass capsule at the bottom that opens the full sound library (Figma "All sounds", 142:6930).
 struct AllSoundsButton: View {
-    static let height: CGFloat = 72
+    /// 20 pt above and below the 28 pt Title 2 line
+    static let height: CGFloat = 68
     var action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
                 Image(systemName: "music.quarternote.3")
+                    .font(.title3.weight(.semibold))
                 Text("All sounds")
+                    .font(.title2.bold())
             }
-            .font(.system(size: 24, weight: .semibold))
-            .foregroundStyle(.white)
+            .foregroundStyle(.primary)
             .padding(.horizontal, 32)
             .frame(height: Self.height)
-            .overlay(alignment: .top) {
-                Capsule()
-                    .fill(.white.opacity(0.3))
-                    .blendMode(.plusLighter)
-                    .frame(width: 60, height: 4)
-                    .padding(.top, 6)
-            }
+            .contentShape(Capsule())
             .glass(in: Capsule())
         }
         .buttonStyle(.plain)
@@ -416,13 +450,13 @@ struct PillButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 20, weight: .medium))
-            .foregroundStyle(tint?.label ?? (isHighlighted ? .black : .white))
+            .font(.title3.weight(.semibold))
+            .foregroundStyle(tint?.label ?? (isHighlighted ? Color(.systemBackground) : .primary))
             .frame(width: isCircle ? 56 : nil, height: 56)
             .padding(.horizontal, isCircle ? 0 : horizontalPadding)
-            .background(tint?.background ?? .white.opacity(isHighlighted ? 1 : 0.2), in: Capsule())
-            // A material here can't see the visual from inside the list, so the visual blurs itself
-            // under the button instead
+            .background(tint?.background ?? (isHighlighted ? Color.primary : Color(.systemFill)), in: Capsule())
+            // A material here can't see the background from inside the list, so the background
+            // blurs itself under the button instead
             .modifier(PillBlurReporter())
             .animation(.snappy, value: tint)
             .animation(.snappy, value: isHighlighted)
@@ -431,7 +465,7 @@ struct PillButtonStyle: ButtonStyle {
     }
 }
 
-/// Where the pill buttons are on screen, so the visual behind them can blur exactly under each one.
+/// Where the pill buttons are on screen, so the background behind them can blur exactly under each one.
 @Observable
 final class PillFrames {
     var frames: [UUID: CGRect] = [:]
@@ -457,17 +491,21 @@ struct PillTint: Equatable {
     let label: Color
     let background: Color
 
-    // Translucent tints over the blurred background, as in the design
-    static let timerActive = PillTint(label: Color(red: 0xfe / 255, green: 0xc0 / 255, blue: 0x4c / 255),
-                                      background: Color(red: 0xfe / 255, green: 0xc0 / 255, blue: 0x4c / 255).opacity(0.3))
+    // System accents over a translucent fill of the same colour, as in the design
+    static let timerActive = PillTint(label: .orange, background: .orange.opacity(0.15))
+    /// Red over a translucent red fill, as before
     static let archive = PillTint(label: Color(red: 0xff / 255, green: 0x7b / 255, blue: 0x7b / 255),
                                   background: Color(red: 0xff / 255, green: 0x7a / 255, blue: 0x7a / 255).opacity(0.3))
 }
 
 extension Color {
     static let mixSeparator = Color.white.opacity(0.12)
-    /// Elevated sheet background from the design
-    static let sheetBackground = Color(red: 0x1c / 255, green: 0x1c / 255, blue: 0x1e / 255)
+    /// Sheet background from the design (Backgrounds / Primary – Elevated): the system background
+    /// resolves to its elevated shade inside a sheet
+    static let sheetBackground = Color(uiColor: UIColor { traits in
+        // Elevated even outside a sheet, so the peeking sheet edge on the main screen matches the open sheet
+        UIColor.systemBackground.resolvedColor(with: traits.modifyingTraits { $0.userInterfaceLevel = .elevated })
+    })
 }
 
 extension View {
@@ -485,14 +523,9 @@ extension View {
             }
     }
 
-    /// Liquid Glass on iOS 26, material before that.
-    @ViewBuilder
+    /// Liquid Glass that reacts to touch.
     func glass<S: Shape>(in shape: S) -> some View {
-        if #available(iOS 26.0, *) {
-            self.glassEffect(.regular.interactive(), in: shape)
-        } else {
-            self.background(.ultraThinMaterial, in: shape)
-        }
+        glassEffect(.regular.interactive(), in: shape)
     }
 
     /// List row without insets, background or separator.
@@ -504,12 +537,11 @@ extension View {
     }
 }
 
-/// Fonts of sheet headers: 17 pt titles and text buttons, 16 pt icons in buttons.
-/// SF Pro, not the app's rounded design, like the system bar.
+/// Fonts of sheet headers: Headline titles and icons, 17 pt text buttons like the system bar.
 enum SheetHeader {
-    static let titleFont = Font.system(size: 17, weight: .semibold, design: .default)
-    static let buttonFont = Font.system(size: 17, weight: .medium, design: .default)
-    static let iconSize: CGFloat = 16
+    static let titleFont = Font.headline
+    static let buttonFont = Font.system(size: 17, weight: .medium)
+    static let iconConfiguration = UIImage.SymbolConfiguration(textStyle: .headline)
 }
 
 /// Text button for a sheet header.
@@ -538,8 +570,7 @@ struct SheetIconButton: View {
     var body: some View {
         Button(role: role, action: action) {
             // The bar swaps a font for its own glyph size, but keeps a symbol configured up front
-            Image(uiImage: UIImage(systemName: systemImage,
-                                   withConfiguration: UIImage.SymbolConfiguration(pointSize: SheetHeader.iconSize, weight: .medium))
+            Image(uiImage: UIImage(systemName: systemImage, withConfiguration: SheetHeader.iconConfiguration)
                   ?? UIImage())
                 .renderingMode(.template)
         }

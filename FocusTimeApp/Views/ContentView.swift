@@ -14,10 +14,8 @@ struct ContentView: View {
     @StateObject private var presets = PresetStore()
     @State private var isAllSoundsPresented = false
     @State private var isTimerPresented = false
-    @State private var isSavePresented = false
     @State private var isSettingsPresented = false
     @State private var timerSheetHeight: CGFloat = 240
-    @State private var presetName = ""
     /// Archived preset icon and name flying from the header into the archive button
     @State private var flyingTitle: FlyingTitle?
     @State private var titleFrame: CGRect = .zero
@@ -25,14 +23,14 @@ struct ContentView: View {
     @State private var pillFrames = PillFrames()
     @State private var settingsFrame: CGRect = .zero
     @State private var archiveCount = 0
-    /// Preset being renamed from the title
-    @State private var renamingPreset: Preset?
-    /// Preset whose icon is being picked from the title
-    @State private var iconPickingPreset: Preset?
-    /// Only the visual stays on screen
+    /// Name and icon being edited: of a new preset (Save) or of the playing one (its icon or title)
+    @State private var presetEdit: PresetEdit?
+    /// Everything but the background is hidden
     @State private var isAmbientMode = false
     @State private var listGeneration = 0
     @State private var scrollProgress: CGFloat = 0
+    /// Bottom of the header buttons on screen; the extended block starts under them
+    @State private var headerBottom: CGFloat = 100
     /// The user's own mix, kept while a preset plays so it can be switched back to
     @State private var customMix: [String: Float] = [:]
     /// The preset that plays and receives edits to the mix; nil is the user's own mix (Custom)
@@ -44,10 +42,7 @@ struct ContentView: View {
     /// Horizontal offset of the controls while paging between items
     @State private var pageOffset: CGFloat = 0
     @State private var isSwitchingPage = false
-    @Namespace private var transition
 
-    private static let bottomBlurRadius: CGFloat = 8
-    private static let pillBlurRadius: CGFloat = 20
     /// How far the controls slide when switching between Custom and presets
     private static let pageTravel: CGFloat = 120
     /// Sounds that fit above the All sounds button before the block stops growing
@@ -58,8 +53,10 @@ struct ContentView: View {
     /// Entering fullscreen eases in, coming back eases out
     private static let enterAnimation = Animation.easeIn(duration: 0.15)
     private static let exitAnimation = Animation.easeOut(duration: 0.15)
+    /// Gap between the header buttons and the extended block
+    private static let extendedGap: CGFloat = 32
     private static let buttonBottomPadding: CGFloat = 28
-    private static let buttonTopGap: CGFloat = 28
+    private static let buttonTopGap: CGFloat = 20
     /// Space under the sound block: edge → button → gap
     private static let bottomSpace = buttonBottomPadding + AllSoundsButton.height + buttonTopGap
     /// The blur and fade cover exactly the area from the bottom edge up to the block
@@ -68,18 +65,17 @@ struct ContentView: View {
     var body: some View {
         NavigationStack {
             ZStack(alignment: .bottom) {
-                // The visual steps back as the controls scroll up over it
-                // Frosted glass under the pill buttons; the visual fills the screen, so their global
-                // frames are its own coordinates
-                SandFieldView(player: soundPlayer,
-                              glassFrames: isAmbientMode ? [] : Array(pillFrames.frames.values),
-                              glassBlurRadius: Self.pillBlurRadius,
-                              // Light enough to keep the patterns
-                              bottomBlurRadius: isAmbientMode ? 0 : Self.bottomBlurRadius)
+                NebulaBackground(meter: soundPlayer.meter, isPaused: soundPlayer.isPaused,
+                                 sounds: soundPlayer.activeSounds, volumes: soundPlayer.volumes,
+                                 envelopes: soundPlayer.envelopes,
+                                 // The background fills the screen, so the pills' global frames are its own coordinates
+                                 glassFrames: isAmbientMode ? [] : Array(pillFrames.frames.values))
+                    // The nebula steps back as the sounds scroll up over it
                     .blur(radius: isAmbientMode ? 0 : scrollProgress * 18)
                     .overlay(Color.black.opacity(isAmbientMode ? 0 : scrollProgress * 0.5))
                     .background(.black)
                     .ignoresSafeArea()
+                    .contentShape(Rectangle())
                     .onTapGesture(perform: enterAmbientMode)
 
                 controls
@@ -103,16 +99,17 @@ struct ContentView: View {
                         .gesture(DragGesture(minimumDistance: 10).onEnded { _ in exitAmbientMode() })
                 }
             }
+            // The keyboard only ever shows over a sheet (naming a mix): without this the whole
+            // screen re-lays out on every frame of its slide
+            .ignoresSafeArea(.keyboard)
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(isPresented: $isSettingsPresented) {
                 SettingsView(presets: presets)
             }
+            // The full library, a native sheet over everything
             .sheet(isPresented: $isAllSoundsPresented) {
                 AllSoundsSheet(soundPlayer: soundPlayer)
                     .presentationDetents([.large])
-                    // Opaque: glass would re-blur the live visual behind it on every frame
-                    .presentationBackground(Color.sheetBackground)
-                    .zoomTransition(from: "allSounds", in: transition)
                     .presentationDragIndicator(.visible)
             }
             .sheet(isPresented: $isTimerPresented) {
@@ -120,35 +117,26 @@ struct ContentView: View {
                     // Sized to its content plus the navigation bar; it changes when the timer starts or stops
                     .presentationDetents([.height(timerSheetHeight + TimerSheet.barHeight)])
                     .presentationDragIndicator(.visible)
+                    // Solid like the full-height sheets, not glass
+                    .presentationBackground(Color.sheetBackground)
             }
-            .alert("Save mix", isPresented: $isSavePresented) {
-                TextField("Name", text: $presetName)
-                Button("Cancel", role: .cancel) {}
-                Button("Save") {
-                    let name = presetName.trimmingCharacters(in: .whitespaces)
-                    let preset = presets.add(name: name.isEmpty ? defaultPresetName : name,
-                                             volumes: soundPlayer.currentVolumes)
-                    // From now on edits go to the new preset
-                    selectedPresetID = preset.id
-                }
-                .keyboardShortcut(.defaultAction)
-            } message: {
-                Text(soundPlayer.activeSounds.map(\.name).joined(separator: " · "))
-            }
-            .alert("Rename mix",
-                   isPresented: Binding(get: { renamingPreset != nil }, set: { if !$0 { renamingPreset = nil } })) {
-                TextField("Name", text: $presetName)
-                Button("Cancel", role: .cancel) {}
-                Button("Rename") {
-                    let name = presetName.trimmingCharacters(in: .whitespaces)
-                    if let preset = renamingPreset, !name.isEmpty {
-                        presets.rename(preset, to: name)
+            .sheet(item: $presetEdit) { edit in
+                PresetEditor(edit: edit, defaultName: defaultPresetName) { name, icon in
+                    withAnimation(.snappy) {
+                        if let preset = edit.preset {
+                            presets.rename(preset, to: name)
+                            presets.setIcon(icon, for: preset)
+                        } else {
+                            let preset = presets.add(name: name, volumes: soundPlayer.currentVolumes)
+                            presets.setIcon(icon, for: preset)
+                            // From now on edits go to the new preset
+                            selectedPresetID = preset.id
+                        }
                     }
                 }
-                .keyboardShortcut(.defaultAction)
-            } message: {
-                // A message, like Save has, keeps the title left-aligned and bold the same way
-                Text(renamingPreset.map { $0.summary.isEmpty ? "No sounds" : $0.summary } ?? "")
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+                .presentationBackground(Color.sheetBackground)
             }
         }
         .statusBarHidden(isAmbientMode)
@@ -170,23 +158,10 @@ struct ContentView: View {
                 }
             }
         }
-        .sheet(item: $iconPickingPreset) { preset in
-            PresetIconPicker(selection: preset.symbol) { icon in
-                withAnimation(.snappy) {
-                    presets.setIcon(icon, for: preset)
-                }
-            }
-            .presentationDetents([.medium, .large])
-            .presentationDragIndicator(.visible)
-        }
     }
 
     private var controls: some View {
         ZStack(alignment: .bottom) {
-            // Light enough that the patterns still read through it
-            Scrim(height: 426, solidFrom: 0.5, opacity: 0.6, blur: 0)
-                .opacity(isAmbientMode ? 0 : 1)
-
             GeometryReader { proxy in
                 // Pinned to the bottom, the block grows upwards for the first sounds only;
                 // further ones extend below the All sounds button and are reached by scrolling
@@ -194,25 +169,21 @@ struct ContentView: View {
                 let header = visibleRows == 0
                     ? MixListView.emptyHeaderHeight + (currentPreset == nil ? 0 : MixListView.emptyArchiveHeight)
                     : MixListView.headerHeight
-                let content = header + MixListView.iconHeight + MixListView.rowHeight * CGFloat(visibleRows) + CGFloat(max(visibleRows - 1, 0))
-                let topSpace = proxy.size.height - content - Self.bottomSpace
+                let height = { (rows: Int) -> CGFloat in
+                    header + MixListView.iconHeight + MixListView.rowHeight * CGFloat(rows) + CGFloat(max(rows - 1, 0))
+                }
+                let topSpace = proxy.size.height - height(visibleRows) - Self.bottomSpace
                 MixListView(soundPlayer: soundPlayer,
                             timer: timer,
                             topSpace: topSpace,
                             bottomSpace: Self.bottomSpace,
                             title: title,
                             icon: currentPreset?.symbol ?? Preset.customIcon,
-                            onIcon: currentPreset.map { preset in { iconPickingPreset = preset } },
+                            onIcon: currentPreset.map { preset in { presetEdit = PresetEdit(preset: preset) } },
                             onTimer: { isTimerPresented = true },
-                            onSave: {
-                                presetName = ""
-                                isSavePresented = true
-                            },
+                            onSave: { presetEdit = PresetEdit(preset: nil) },
                             onRename: currentPreset.map { preset in
-                                {
-                                    presetName = preset.name
-                                    renamingPreset = preset
-                                }
+                                { presetEdit = PresetEdit(preset: preset) }
                             },
                             onTitleFrame: { titleFrame = $0 },
                             // Kept while the archived name flies off, so Save doesn't flash in its place
@@ -224,6 +195,9 @@ struct ContentView: View {
                             onPageDragEnd: { dx, predicted in
                                 pageDragEnded(dx, predicted: predicted, width: proxy.size.width)
                             },
+                            extendedTop: headerBottom + Self.extendedGap,
+                            contentHeight: height(soundPlayer.activeSounds.count),
+                            viewportHeight: proxy.size.height,
                             scrollProgress: $scrollProgress)
                     // A fresh list per fullscreen visit: it is rebuilt while invisible and comes
                     // back in its resting state, sounds pinned to the bottom
@@ -244,18 +218,13 @@ struct ContentView: View {
             // The sounds only fade; the All sounds button below also slides down
             .modifier(FadeOut(isOut: isAmbientMode))
 
-            // Content under the button stays visible, blurred and dimmed more towards the edge
-            Scrim(height: Self.bottomFadeHeight, solidFrom: 1, opacity: 0.35, blur: 0)
-                .opacity(isAmbientMode ? 0 : 1)
-
             AllSoundsButton {
                 isAllSoundsPresented = true
             }
-            // Offset applied first: the zoom source renders the button itself and would ignore it
             .modifier(MoveOut(isOut: isAmbientMode, distance: Self.moveOutDistance))
-            .zoomSource(id: "allSounds", in: transition)
             .padding(.bottom, Self.buttonBottomPadding)
             .ignoresSafeArea(edges: .bottom)
+
         }
     }
 
@@ -281,6 +250,10 @@ struct ContentView: View {
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { settingsFrame = $0 }
         }
         .padding(.horizontal, 16)
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { y in
+            // Not while it slides away for fullscreen
+            if !isAmbientMode { headerBottom = y }
+        }
         .frame(maxHeight: .infinity, alignment: .top)
     }
 
@@ -289,7 +262,6 @@ struct ContentView: View {
             isAmbientMode = true
         } completion: {
             listGeneration += 1
-            scrollProgress = 0
         }
     }
 
@@ -303,7 +275,12 @@ struct ContentView: View {
             // Pickers give the system checkmark and keep its column for every row, selected or not;
             // two of them, so the menu draws its divider between Custom and the saved mixes
             Picker("Custom", selection: mixSelection) {
-                Label("Custom", systemImage: Preset.customIcon).tag(0)
+                Button {} label: {
+                    Text("Custom")
+                    Text(menuSummary(of: customSounds))
+                    Image(systemName: Preset.customIcon)
+                }
+                .tag(0)
             }
             .pickerStyle(.inline)
             Picker("Mixes", selection: mixSelection) {
@@ -311,7 +288,7 @@ struct ContentView: View {
                     Button {} label: {
                         // Every row gets its icon, so they line up in one column with Create mix's plus
                         Text(preset.name)
-                        Text(preset.summary.isEmpty ? "No sounds" : preset.summary)
+                        Text(menuSummary(of: preset.sounds.map(\.sound)))
                         Image(systemName: preset.symbol)
                     }
                     .tag(offset + 1)
@@ -343,19 +320,19 @@ struct ContentView: View {
                 PageDots(count: presets.presets.count + 1, current: currentIndex)
                     .transition(.blurReplace)
             } else {
-                HStack(spacing: 6) {
+                HStack(spacing: 4) {
                     Text("Mixes")
-                        .font(.system(size: 17, weight: .semibold))
+                        .font(.headline)
                     Image(systemName: "chevron.up.chevron.down")
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.footnote.weight(.semibold))
                 }
                 .transition(.blurReplace)
             }
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(.primary)
         // Own width, whatever space the menu's tap area happens to offer
         .fixedSize()
-        .padding(.horizontal, 20)
+        .padding(.horizontal, 16)
         .frame(height: 44)
         .fixedSize()
         .animation(.smooth(duration: 0.3), value: isPaging)
@@ -477,6 +454,32 @@ struct ContentView: View {
         }
     }
 
+    /// Sounds of the user's own mix, in library order
+    private var customSounds: [Sound] {
+        allSounds.filter { customMix[$0.id] != nil }
+    }
+
+    /// Sound names for a menu row, cut to one line with "N more"
+    private func menuSummary(of sounds: [Sound]) -> String {
+        guard !sounds.isEmpty else { return "No sounds" }
+        let names = sounds.map(\.name)
+        let font = UIFont.preferredFont(forTextStyle: .subheadline)
+        func fits(_ text: String) -> Bool {
+            (text as NSString).size(withAttributes: [.font: font]).width <= Self.menuSubtitleWidth
+        }
+        let all = names.joined(separator: " · ")
+        if fits(all) { return all }
+        // As many names as fit next to the count of the rest; at least one
+        for count in stride(from: names.count - 1, through: 1, by: -1) {
+            let text = names.prefix(count).joined(separator: " · ") + " · \(names.count - count) more"
+            if fits(text) || count == 1 { return text }
+        }
+        return all
+    }
+
+    /// Room for a subtitle in a menu row, between the checkmark and icon columns
+    private static let menuSubtitleWidth: CGFloat = 150
+
     private var currentPreset: Preset? {
         presets.presets.first { $0.id == selectedPresetID }
     }
@@ -503,7 +506,7 @@ private struct PageDots: View {
         HStack(spacing: 8) {
             ForEach(visible, id: \.self) { index in
                 Circle()
-                    .fill(.white.opacity(index == current ? 1 : 0.35))
+                    .fill(index == current ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary))
                     // Edge dots shrink when the list continues beyond them
                     .frame(width: dotSize(index, visible: visible), height: dotSize(index, visible: visible))
             }
@@ -542,8 +545,8 @@ private struct FlyingTitleView: View {
             Text(title.text)
                 .lineLimit(1)
         }
-        .font(.system(size: 40, weight: .bold))
-        .foregroundStyle(.white)
+        .font(MixListView.titleFont)
+        .foregroundStyle(.primary)
         .fixedSize()
             // Shrinks and blurs on the way, then vanishes into the icon
             .scaleEffect(isAway ? 0.15 : 1)
@@ -583,59 +586,10 @@ private extension View {
     /// Round glass button look used in the header.
     func headerIcon() -> some View {
         self
-            .font(.system(size: 17, weight: .medium))
-            .foregroundStyle(.white)
+            .font(.headline)
+            .foregroundStyle(.primary)
             .frame(width: 44, height: 44)
             .glass(in: Circle())
-    }
-}
-
-extension View {
-    /// Marks the view a zoom transition grows out of (iOS 18+).
-    @ViewBuilder
-    func zoomSource(id: some Hashable, in namespace: Namespace.ID) -> some View {
-        if #available(iOS 18.0, *) {
-            self.matchedTransitionSource(id: id, in: namespace)
-        } else {
-            self
-        }
-    }
-
-    /// Presents the view by zooming out of a `zoomSource` with the same id (iOS 18+).
-    @ViewBuilder
-    func zoomTransition(from id: some Hashable, in namespace: Namespace.ID) -> some View {
-        if #available(iOS 18.0, *) {
-            self.navigationTransition(.zoom(sourceID: id, in: namespace))
-        } else {
-            self
-        }
-    }
-}
-
-/// Darkens and softens the bottom of the screen so content over the visual stays readable.
-private struct Scrim: View {
-    let height: CGFloat
-    /// Point of the gradient (0...1 from its top) where it reaches full `opacity`
-    let solidFrom: CGFloat
-    let opacity: Double
-    /// Strength of the progressive blur at the bottom edge, 0...1
-    let blur: CGFloat
-
-    var body: some View {
-        ZStack {
-            if blur > 0 {
-                ProgressiveBlur(maxIntensity: blur)
-            }
-            Rectangle()
-                .fill(.black.opacity(opacity))
-                .mask(LinearGradient(stops: [.init(color: .clear, location: 0),
-                                             .init(color: .black, location: solidFrom)],
-                                     startPoint: .top, endPoint: .bottom))
-        }
-        .frame(height: height)
-        .frame(maxHeight: .infinity, alignment: .bottom)
-        .ignoresSafeArea()
-        .allowsHitTesting(false)
     }
 }
 
@@ -645,63 +599,118 @@ private struct Scrim: View {
 
 /// Grid of icons for a preset; picking one applies it and closes the sheet,
 /// and so does the dice button with a random one.
-private struct PresetIconPicker: View {
-    @State var selection: String
-    var onPick: (String) -> Void
+/// What the name-and-icon sheet edits.
+private struct PresetEdit: Identifiable {
+    let id = UUID()
+    /// The preset to change; nil saves the current mix as a new one
+    var preset: Preset?
+}
+
+/// Name and icon of a preset in one sheet: both at the top, as large as on the main screen,
+/// with every icon to pick from below. Nothing is saved until the button in the corner.
+private struct PresetEditor: View {
+    let edit: PresetEdit
+    /// Used when the name is left empty, and shown as the field's placeholder
+    let defaultName: String
+    var onDone: (_ name: String, _ icon: String) -> Void
+
+    @State private var name: String
+    @State private var icon: String
+    /// Where the cursor is in the name
+    @State private var cursor: TextSelection?
+    @FocusState private var isNameFocused: Bool
     @Environment(\.dismiss) private var dismiss
+
+    init(edit: PresetEdit, defaultName: String, onDone: @escaping (_ name: String, _ icon: String) -> Void) {
+        self.edit = edit
+        self.defaultName = defaultName
+        self.onDone = onDone
+        _name = State(initialValue: edit.preset?.name ?? "")
+        _icon = State(initialValue: edit.preset?.symbol ?? Preset.defaultIcon)
+    }
+
+    /// What the preset would be called if it were saved now
+    private var resolvedName: String {
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        return trimmed.isEmpty ? (edit.preset?.name ?? defaultName) : trimmed
+    }
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    ForEach(Preset.iconSections, id: \.title) { section in
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text(section.title)
-                                .font(.system(size: 20, weight: .semibold))
-                                .accessibilityAddTraits(.isHeader)
+                VStack(spacing: 28) {
+                    VStack(spacing: 0) {
+                        Image(systemName: icon)
+                            // Same size as the name, in a box as tall as its line, as on the main screen
+                            .font(MixListView.titleFont)
+                            .frame(height: MixListView.iconHeight)
+                            // 3.5 times the system's pace: picking through icons shouldn't lag behind the taps
+                            .contentTransition(.symbolEffect(.replace, options: .speed(3.5)))
+                            .accessibilityLabel("Mix icon")
+                        TextField(edit.preset?.name ?? defaultName, text: $name, selection: $cursor)
+                            .font(MixListView.titleFont)
+                            .multilineTextAlignment(.center)
+                            .minimumScaleFactor(0.6)
+                            .submitLabel(.done)
+                            .focused($isNameFocused)
+                            .onSubmit(finish)
+                            .accessibilityLabel("Name")
+                    }
+                    .padding(.top, 8)
+
+                    VStack(alignment: .leading, spacing: 24) {
+                        ForEach(Preset.iconSections, id: \.title) { section in
+                            // Grouped as before, without the group's name above
                             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 6), spacing: 4) {
                                 ForEach(section.icons, id: \.self) { icon in
                                     iconButton(icon)
                                 }
                             }
+                            .accessibilityElement(children: .contain)
+                            .accessibilityLabel(section.title)
                         }
                     }
                 }
-                .foregroundStyle(.white)
+                .foregroundStyle(.primary)
                 .padding(.horizontal, 20)
-                .padding(.top, 8)
-                .padding(.bottom, 40)
+                .padding(.top, 12)
+                .padding(.bottom, 24)
             }
-            .sheetTitle("Change icon")
+            // Scrolling down to the icons puts the keyboard away
+            .scrollDismissesKeyboard(.immediately)
+            .sheetTitle(edit.preset == nil ? "Save mix" : "Edit mix")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     SheetCloseButton()
                 }
-                ToolbarItem(placement: .topBarTrailing) {
-                    SheetIconButton(systemImage: "dice") {
-                        guard let icon = Preset.icons.filter({ $0 != selection }).randomElement() else { return }
-                        selection = icon
-                        onPick(icon)
-                        dismiss()
-                    }
-                    .accessibilityLabel("Random icon")
+                ToolbarItem(placement: .confirmationAction) {
+                    SheetTextButton(edit.preset == nil ? "Save" : "Done", action: finish)
                 }
             }
         }
+        // Opens ready to type, with the cursor after the last letter of the name
+        .onAppear {
+            cursor = TextSelection(insertionPoint: name.endIndex)
+            isNameFocused = true
+        }
+    }
+
+    private func finish() {
+        onDone(resolvedName, icon)
+        dismiss()
     }
 
     private func iconButton(_ icon: String) -> some View {
-        let isSelected = icon == selection
+        let isSelected = icon == self.icon
         return Button {
-            onPick(icon)
-            dismiss()
+            self.icon = icon
         } label: {
             Image(systemName: icon)
-                .font(.system(size: 20, weight: .medium))
-                .foregroundStyle(isSelected ? Color(white: 0x11 / 255) : .white)
+                .font(.body)
+                .foregroundStyle(isSelected ? Color.black : .primary)
                 .frame(maxWidth: .infinity)
                 .frame(height: 44)
-                .background(isSelected ? Color.white : .white.opacity(0.05),
+                .background(isSelected ? Color.white : Color(.quaternarySystemFill),
                             in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                 .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
         }

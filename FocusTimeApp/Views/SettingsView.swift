@@ -17,27 +17,55 @@ private struct PresetArchiveView: View {
     @State private var pendingDelete: [Preset] = []
     @State private var editMode = EditMode.active
     @State private var selection = Set<UUID>()
+    @Environment(\.displayScale) private var displayScale
+
+    /// Gap between the checkbox and the icon, and between the icon and the text
+    private static let gap: CGFloat = 10
+    /// Icons sit in a fixed column, so names line up whatever the symbol's width
+    private static let iconWidth: CGFloat = 24
+    /// Separators stop this far from the screen edges; also the rows' trailing padding
+    private static let separatorInset: CGFloat = 16
+    private static let rowPadding: CGFloat = 15
 
     private var isSelecting: Bool { !presets.archived.isEmpty }
-    private var isAllSelected: Bool { !presets.archived.isEmpty && selection.count == presets.archived.count }
     private var selected: [Preset] { presets.archived.filter { selection.contains($0.id) } }
 
     var body: some View {
         List(selection: $selection) {
             ForEach(presets.archived) { preset in
-                Label {
+                HStack(spacing: Self.gap) {
+                    Image(systemName: preset.symbol)
+                        .font(.callout)
+                        .foregroundStyle(.primary)
+                        .frame(width: Self.iconWidth)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(preset.name)
-                        Text(preset.summary)
+                        SoundSummary(names: preset.sounds.map(\.sound.name))
                             .font(.footnote)
-                            .foregroundStyle(.primary.opacity(0.5))
+                            .foregroundStyle(.secondary)
                     }
-                } icon: {
-                    Image(systemName: preset.symbol)
-                        .font(.system(size: 16, weight: .medium))
-                        .foregroundStyle(.primary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                // Separator under each row, inset from both screen edges. The list's own can't be
+                // inset past the checkbox, so it's drawn here and reaches out of the content
+                .overlay(alignment: .bottom) {
+                    GeometryReader { proxy in
+                        let frame = proxy.frame(in: .global)
+                        Rectangle()
+                            .fill(Color(.separator))
+                            .frame(width: frame.maxX - Self.separatorInset, height: 1 / displayScale)
+                            .offset(x: Self.separatorInset - frame.minX,
+                                    y: proxy.size.height + Self.rowPadding - 1 / displayScale)
+                    }
                 }
                 .tag(preset.id)
+                // The checkbox sits as far from the icon as the icon from the text; a selected row
+                // gets a faint glow of its own instead of the system's grey fill
+                .listRowInsets(EdgeInsets(top: Self.rowPadding, leading: Self.gap,
+                                          bottom: Self.rowPadding, trailing: Self.separatorInset))
+                .listRowBackground(Color.primary.opacity(selection.contains(preset.id) ? 0.1 : 0)
+                    .animation(.easeOut(duration: 0.2), value: selection))
+                .listRowSeparator(.hidden)
                 .contextMenu {
                     Button {
                         restore([preset])
@@ -52,24 +80,16 @@ private struct PresetArchiveView: View {
                 }
             }
         }
+        .listStyle(.plain)
         // The list's default top inset leaves a gap under the bar that looks like a missing header
         .contentMargins(.top, 12, for: .scrollContent)
-        // Same colour as the All sounds sheet
+        // Backgrounds / Secondary, the same shade as the elevated sheets
         .scrollContentBackground(.hidden)
-        .background(Color.sheetBackground)
+        .background(Color(.secondarySystemBackground))
         .environment(\.editMode, $editMode)
-        .navigationTitle("Archive")
+        .navigationTitle(selection.isEmpty ? "Archive" : "\(selection.count) selected")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                if !presets.archived.isEmpty {
-                    Button(isAllSelected ? "Deselect All" : "Select All") {
-                        withAnimation {
-                            selection = isAllSelected ? [] : Set(presets.archived.map(\.id))
-                        }
-                    }
-                }
-            }
             if isSelecting {
                 ToolbarItemGroup(placement: .bottomBar) {
                     Button("Restore") {
@@ -93,13 +113,11 @@ private struct PresetArchiveView: View {
                         // Large Title / Emphasized
                         .font(.largeTitle.bold())
                     Text("Mixes you archive\nshow up here")
-                        // Headline / Regular; iOS applies the style's tracking itself
-                        .font(.headline)
+                        // Body: 17 pt regular; iOS applies the style's tracking itself
+                        .font(.body)
                         .multilineTextAlignment(.center)
                 }
-                .foregroundStyle(Color(white: 0xf5 / 255))
-                // Apple's text styles are SF Pro, not the app's rounded default
-                .fontDesign(.default)
+                .foregroundStyle(.primary)
                 .accessibilityElement(children: .combine)
             }
         }
@@ -127,5 +145,33 @@ private struct PresetArchiveView: View {
             items.forEach(presets.restore)
             selection.subtract(items.map(\.id))
         }
+    }
+}
+
+/// Sound names on one line: as many as fit, then "N more" for the rest.
+private struct SoundSummary: View {
+    let names: [String]
+
+    var body: some View {
+        if names.isEmpty {
+            Text("No sounds")
+        } else {
+            // The first candidate that fits the row's width wins
+            ViewThatFits(in: .horizontal) {
+                ForEach(Array(stride(from: names.count, through: 1, by: -1)), id: \.self) { count in
+                    Text(text(showing: count))
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                }
+                // Even one name with the count is too long: cut it short
+                Text(text(showing: 1))
+                    .lineLimit(1)
+            }
+        }
+    }
+
+    private func text(showing count: Int) -> String {
+        let shown = names.prefix(count).joined(separator: " · ")
+        return count == names.count ? shown : shown + " · \(names.count - count) more"
     }
 }

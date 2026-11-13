@@ -5,7 +5,6 @@ import WrappingHStack
 /// stages or take it out. Sounds without audio yet are drawn dashed and do nothing.
 struct AllSoundsSheet: View {
     @ObservedObject var soundPlayer: SoundPlayer
-    @Environment(\.dismiss) private var dismiss
     /// What Clear removed, until something new plays
     @State private var clearedMix: [(sound: Sound, volume: Float)]?
     /// Whether the cleared mix was playing; Undo brings a paused mix back paused
@@ -55,7 +54,7 @@ struct AllSoundsSheet: View {
                     // Divider wherever the kind of sound changes between neighbours
                     if index > 0, category(of: groups[index - 1])?.id != category(of: group)?.id {
                         Rectangle()
-                            .fill(.white.opacity(0.1))
+                            .fill(Color(.separator))
                             .frame(height: 1)
                             .padding(.horizontal, 16)
                     }
@@ -69,39 +68,31 @@ struct AllSoundsSheet: View {
 
     private func groupView(_ group: SoundGroup) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 4) {
+            HStack(spacing: 6) {
                 if let icon = group.icon {
                     Image(systemName: icon)
-                        .font(.system(size: 16, weight: .medium))
+                        .font(.callout)
                 }
                 Text(group.title)
-                    .font(.system(size: 20, weight: .semibold))
+                    .font(.title3.weight(.semibold))
             }
             .padding(.horizontal, 16)
 
             if let subtitle = group.subtitle {
                 Text(subtitle)
-                    .font(.system(size: 13))
-                    .opacity(0.5)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
                     .padding(.horizontal, 16)
             }
 
-            Group {
-                if group.scrollsHorizontally {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 4) { chips(group) }
-                            .padding(.horizontal, 16)
-                    }
-                } else {
-                    WrappingHStack(alignment: .leading, horizontalSpacing: 4, verticalSpacing: 4) {
-                        chips(group)
-                    }
-                    .padding(.horizontal, 16)
-                }
+            // Every group wraps onto as many lines as it needs
+            WrappingHStack(alignment: .leading, horizontalSpacing: 4, verticalSpacing: 4) {
+                chips(group)
             }
+            .padding(.horizontal, 16)
             .padding(.top, 6)
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(.primary)
     }
 
     private func chips(_ group: SoundGroup) -> some View {
@@ -131,15 +122,16 @@ private struct SoundChip: View {
             HStack(spacing: 4) {
                 if let icon = sound.icon {
                     Image(systemName: icon)
+                        .font(.callout)
                 }
                 Text(sound.name)
+                    .font(.body)
                 if sound.stages > 0 {
                     StageDots(count: sound.stages, current: isActive ? stage : nil)
                         .opacity(isActive ? 1 : (sound.isAvailable ? 0.4 : 0.3))
                 }
             }
-            .font(.system(size: 17))
-            .foregroundStyle(isActive ? Color(white: 0x11 / 255) : .white)
+            .foregroundStyle(isActive ? Color(.systemBackground) : .primary)
             .opacity(sound.isAvailable ? 1 : 0.7)
             .frame(height: 44)
             .padding(.horizontal, 12)
@@ -159,12 +151,12 @@ private struct SoundChip: View {
     private var background: some View {
         if !sound.isAvailable {
             if shape == .capsule {
-                Capsule().strokeBorder(.white.opacity(0.1), lineWidth: 1)
+                Capsule().strokeBorder(Color(.quaternarySystemFill), lineWidth: 1)
             } else {
-                RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(.white.opacity(0.1), lineWidth: 1)
+                RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Color(.quaternarySystemFill), lineWidth: 1)
             }
         } else {
-            chipShape.fill(isActive ? Color.white : .white.opacity(0.05))
+            chipShape.fill(isActive ? Color.primary : Color(.quaternarySystemFill))
         }
     }
 }
@@ -231,10 +223,10 @@ struct TimerSheet: View {
     }
 
     private var content: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 16) {
             if let remaining = timer.remaining {
                 Text(remaining.spelledDuration)
-                    .font(.system(size: 44, weight: .bold, design: .rounded))
+                    .font(.largeTitle.bold())
                     .monospacedDigit()
                     .contentTransition(.numericText(countsDown: true))
                     .animation(.snappy, value: remaining)
@@ -247,7 +239,7 @@ struct TimerSheet: View {
         }
         // Both states get the same height, so the sheet doesn't jump when the timer starts or stops
         .frame(height: Self.optionsHeight)
-        .foregroundStyle(.white)
+        .foregroundStyle(.primary)
         .padding(.horizontal, 20)
         // The sheet keeps ~18 pt of its own below the content, so the top gets that much
         // more padding; the visible space above and below then comes out equal
@@ -275,11 +267,11 @@ private struct TimerChipStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 20, weight: .medium, design: .rounded))
-            .foregroundStyle(tint?.label ?? .white)
+            .font(.title3.weight(.semibold))
+            .foregroundStyle(tint?.label ?? .primary)
             .frame(height: 56)
             .padding(.horizontal, 20)
-            .background(tint?.background ?? .white.opacity(0.05), in: Capsule())
+            .background(tint?.background ?? Color(.tertiarySystemFill), in: Capsule())
             .scaleEffect(configuration.isPressed ? 0.96 : 1)
             .opacity(configuration.isPressed ? 0.8 : 1)
     }
@@ -300,11 +292,9 @@ extension Int {
 /// Small icon of a sound for lists: its own symbol, or its group's for generated sounds that have none.
 struct SoundGlyph: View {
     let sound: Sound
-    let size: CGFloat
-    var weight: Font.Weight = .medium
 
     var body: some View {
         Image(systemName: sound.icon ?? group(of: sound)?.icon ?? "speaker.wave.2.fill")
-            .font(.system(size: size, weight: weight))
+            .font(.callout)
     }
 }

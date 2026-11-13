@@ -7,12 +7,16 @@ final class SoundPlayer: ObservableObject {
     @Published private(set) var activeSounds: [Sound] = []
     @Published private(set) var isPaused: Bool = true
     @Published private(set) var volumes: [Sound.ID: Float] = [:]
+    /// Set while an applied empty mix stands in for one that was playing
+    private var resumesWithNextMix = false
     /// Volume range of a sound; new sounds start at 1
     static let maxVolume: Float = 1.5
     /// Current variation of sounds that have stages, 0-based
     @Published private(set) var stages: [Sound.ID: Int] = [:]
-    /// Spectrum of the whole mix
-    let analyzer = AudioAnalyzer()
+    /// Levels of the whole mix, for the background
+    let meter = SpectrumMeter()
+    /// Each playing sound's own level, for the background
+    var envelopes: [Sound.ID: EnvelopeMeter] { channels.mapValues(\.envelope) }
 
     private final class Channel {
         let node: AVAudioNode & AVAudioMixing
@@ -21,7 +25,8 @@ final class SoundPlayer: ObservableObject {
         let generator: SignalGenerator?
         /// Gain above 100%, which the node's own volume can't reach
         let boost = AVAudioUnitEQ(numberOfBands: 0)
-        let meter = LevelMeter()
+        /// This sound's own level, for the background
+        let envelope = EnvelopeMeter()
         var isConnected = false
 
         /// 0...1 goes to the node volume, anything above to the boost in decibels
@@ -57,8 +62,8 @@ final class SoundPlayer: ObservableObject {
         } catch {
             print("Failed to set audio session: \(error)")
         }
-        engine.mainMixerNode.installTap(onBus: 0, bufferSize: 1024, format: nil) { [analyzer] buffer, _ in
-            analyzer.process(buffer)
+        engine.mainMixerNode.installTap(onBus: 0, bufferSize: 1024, format: nil) { [meter] buffer, _ in
+            meter.process(buffer)
         }
         setupRemoteCommands()
         observeSession()
@@ -134,11 +139,13 @@ final class SoundPlayer: ObservableObject {
     /// Replaces the mix with these sounds at these volumes.
     /// - startPlaying: false keeps a paused player paused
     func apply(_ mix: [(sound: Sound, volume: Float)], startPlaying: Bool = true) {
-        let shouldPlay = startPlaying || !isPaused
+        // An empty mix pauses the engine, but only for lack of sounds: the next mix plays on
+        let shouldPlay = startPlaying || !isPaused || resumesWithNextMix
         let wanted = Set(mix.map(\.sound.id))
         for sound in activeSounds where !wanted.contains(sound.id) {
             remove(sound)
         }
+        resumesWithNextMix = mix.isEmpty && shouldPlay
         for (sound, volume) in mix {
             setVolume(volume, for: sound)
             if !isActive(sound) { add(sound, startPlaying: shouldPlay) }
@@ -155,14 +162,6 @@ final class SoundPlayer: ObservableObject {
         let volume = min(max(volume, 0), Self.maxVolume)
         volumes[sound.id] = volume
         channels[sound.id]?.apply(volume: volume)
-    }
-
-    /// Per-sound loudness × volume for the visual; nil level means not measured right now.
-    func mixLevels() -> [(sound: Sound, level: Float?)] {
-        activeSounds.map { sound in
-            let level = channels[sound.id]?.meter.currentLevel().map { $0 * volume(of: sound) }
-            return (sound, level)
-        }
     }
 
     private func add(_ sound: Sound, startPlaying: Bool = true) {
@@ -207,8 +206,8 @@ final class SoundPlayer: ObservableObject {
     private func connect(_ channel: Channel, format: AVAudioFormat) {
         engine.connect(channel.node, to: channel.boost, format: format)
         engine.connect(channel.boost, to: engine.mainMixerNode, format: format)
-        channel.node.installTap(onBus: 0, bufferSize: 1024, format: nil) { [meter = channel.meter] buffer, _ in
-            meter.process(buffer)
+        channel.boost.installTap(onBus: 0, bufferSize: 1024, format: nil) { [envelope = channel.envelope] buffer, _ in
+            envelope.process(buffer)
         }
         channel.isConnected = true
     }
@@ -216,9 +215,11 @@ final class SoundPlayer: ObservableObject {
     private func remove(_ sound: Sound) {
         activeSounds.removeAll { $0 == sound }
         stages[sound.id] = nil
+        // Added again later, it starts over at the default volume
+        volumes[sound.id] = nil
         if let channel = channels.removeValue(forKey: sound.id) {
             channel.player?.stop()
-            if channel.isConnected { channel.node.removeTap(onBus: 0) }
+            if channel.isConnected { channel.boost.removeTap(onBus: 0) }
             engine.detach(channel.node)
             engine.detach(channel.boost)
         }
@@ -235,6 +236,7 @@ final class SoundPlayer: ObservableObject {
         channels.values.forEach { $0.player?.pause() }
         engine.pause()
         isPaused = true
+        resumesWithNextMix = false
         updateNowPlayingInfo()
     }
 
