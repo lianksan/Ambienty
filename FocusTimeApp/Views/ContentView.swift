@@ -35,6 +35,9 @@ struct ContentView: View {
     @State private var customMix: [String: Float] = [:]
     /// The preset that plays and receives edits to the mix; nil is the user's own mix (Custom)
     @State private var selectedPresetID: UUID?
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    /// iPad: whether the sidebar is open
+    @State private var sidebarColumn = NavigationSplitViewVisibility.all
     /// The Presets button shows page dots while the user swipes between items
     @State private var isPaging = false
     /// Width of the Presets pill, so the menu's tap area follows it as its content swaps
@@ -43,10 +46,15 @@ struct ContentView: View {
     @State private var pageOffset: CGFloat = 0
     @State private var isSwitchingPage = false
 
+    /// Widest the mix's title, buttons and sounds get: on iPad they keep to a centred column
+    /// the width of a large phone, and the nebula has the rest of the screen
+    static let columnWidth: CGFloat = 520
     /// How far the controls slide when switching between Custom and presets
     private static let pageTravel: CGFloat = 120
     /// Sounds that fit above the All sounds button before the block stops growing
-    private static let rowsAboveButton = 3
+    private static let phoneRowsAboveButton = 3
+    private static let padRowsAboveButton = 5
+    private var rowsAboveButton: Int { hasSidebar ? Self.padRowsAboveButton : Self.phoneRowsAboveButton }
     /// All sounds button: distance from the bottom edge and gap above it to the sound block
     /// How far the header and the All sounds button slide when entering fullscreen
     private static let moveOutDistance: CGFloat = 40
@@ -58,11 +66,53 @@ struct ContentView: View {
     private static let buttonBottomPadding: CGFloat = 28
     private static let buttonTopGap: CGFloat = 20
     /// Space under the sound block: edge → button → gap
-    private static let bottomSpace = buttonBottomPadding + AllSoundsButton.height + buttonTopGap
+    private static let phoneBottomSpace = buttonBottomPadding + AllSoundsButton.height + buttonTopGap
+    /// On iPad the sounds are in the sidebar, so only a margin is left below the main block
+    private static let padBottomSpace: CGFloat = 104
     /// The blur and fade cover exactly the area from the bottom edge up to the block
-    private static let bottomFadeHeight = bottomSpace
+    private var bottomSpace: CGFloat { hasSidebar ? Self.padBottomSpace : Self.phoneBottomSpace }
+    private var bottomFadeHeight: CGFloat { bottomSpace }
+    /// The iPad card is taller than the content by the room its bar and rounded top need
+    private var timerSheetPadHeight: CGFloat { timerSheetHeight + TimerSheet.barHeight + 80 }
 
     var body: some View {
+        Group {
+            if hasSidebar {
+                // The system's own sidebar: dark and solid, closes with its own button, and its
+                // width can be dragged; the main screen takes the rest
+                NavigationSplitView(columnVisibility: sidebarVisibility) {
+                    sidebar
+                } detail: {
+                    mainStack
+                }
+                .navigationSplitViewStyle(.balanced)
+            } else {
+                mainStack
+            }
+        }
+        .statusBarHidden(isAmbientMode)
+        .onChange(of: soundPlayer.currentVolumes) { _, volumes in
+            // Any change to the mix is saved to whatever is selected
+            if let preset = currentPreset {
+                presets.update(preset, volumes: volumes)
+            } else {
+                customMix = volumes
+            }
+        }
+        .task {
+            soundPlayer.playRandom()
+        }
+        .onAppear {
+            timer.onFinish = {
+                if !soundPlayer.isPaused {
+                    soundPlayer.pause()
+                }
+            }
+        }
+    }
+
+    /// The main screen; on iPad the mixes and sounds panels float over it
+    private var mainStack: some View {
         NavigationStack {
             ZStack(alignment: .bottom) {
                 NebulaBackground(meter: soundPlayer.meter, isPaused: soundPlayer.isPaused,
@@ -74,7 +124,8 @@ struct ContentView: View {
                     .blur(radius: isAmbientMode ? 0 : scrollProgress * 18)
                     .overlay(Color.black.opacity(isAmbientMode ? 0 : scrollProgress * 0.5))
                     .background(.black)
-                    .ignoresSafeArea()
+                    // On iPad the sky stays within the detail column, so it re-centres as the sidebar comes and goes
+                    .ignoresSafeArea(edges: hasSidebar ? .vertical : .all)
                     .contentShape(Rectangle())
                     .onTapGesture(perform: enterAmbientMode)
 
@@ -103,19 +154,35 @@ struct ContentView: View {
             // screen re-lays out on every frame of its slide
             .ignoresSafeArea(.keyboard)
             .toolbar(.hidden, for: .navigationBar)
-            .navigationDestination(isPresented: $isSettingsPresented) {
+            .navigationDestination(isPresented: Binding(get: { !hasSidebar && isSettingsPresented },
+                                                        set: { if !hasSidebar { isSettingsPresented = $0 } })) {
                 SettingsView(presets: presets)
             }
-            // The full library, a native sheet over everything
-            .sheet(isPresented: $isAllSoundsPresented) {
+            // On iPad the archive covers the whole window, the sidebar too
+            .fullScreenCover(isPresented: Binding(get: { hasSidebar && isSettingsPresented },
+                                                  set: { if hasSidebar { isSettingsPresented = $0 } })) {
+                NavigationStack {
+                    SettingsView(presets: presets, isModal: true)
+                }
+            }
+            // On iPhone the full library is a native sheet over everything
+            .sheet(isPresented: Binding(get: { !hasSidebar && isAllSoundsPresented },
+                                        set: { if !hasSidebar { isAllSoundsPresented = $0 } })) {
                 AllSoundsSheet(soundPlayer: soundPlayer)
                     .presentationDetents([.large])
+                    // On iPad the large page size, so the library isn't squeezed into a small form
+                    .presentationSizing(.page)
                     .presentationDragIndicator(.visible)
             }
             .sheet(isPresented: $isTimerPresented) {
                 TimerSheet(timer: timer, contentHeight: $timerSheetHeight)
+                    // iPad's fitted sheet takes the width and height of what is measured inside,
+                    // which is only a sliver; give it a card of its own size
+                    .frame(minWidth: hasSidebar ? 460 : nil, minHeight: hasSidebar ? timerSheetPadHeight : nil)
                     // Sized to its content plus the navigation bar; it changes when the timer starts or stops
-                    .presentationDetents([.height(timerSheetHeight + TimerSheet.barHeight)])
+                    .presentationDetents([.height(hasSidebar ? timerSheetPadHeight : timerSheetHeight + TimerSheet.barHeight)])
+                    // On iPad, where detents don't apply, a card the size of its content
+                    .presentationSizing(.fitted)
                     .presentationDragIndicator(.visible)
                     // Solid like the full-height sheets, not glass
                     .presentationBackground(Color.sheetBackground)
@@ -135,27 +202,9 @@ struct ContentView: View {
                     }
                 }
                 .presentationDetents([.large])
+                .presentationSizing(.page)
                 .presentationDragIndicator(.visible)
                 .presentationBackground(Color.sheetBackground)
-            }
-        }
-        .statusBarHidden(isAmbientMode)
-        .onChange(of: soundPlayer.currentVolumes) { _, volumes in
-            // Any change to the mix is saved to whatever is selected
-            if let preset = currentPreset {
-                presets.update(preset, volumes: volumes)
-            } else {
-                customMix = volumes
-            }
-        }
-        .task {
-            soundPlayer.playRandom()
-        }
-        .onAppear {
-            timer.onFinish = {
-                if !soundPlayer.isPaused {
-                    soundPlayer.pause()
-                }
             }
         }
     }
@@ -165,18 +214,18 @@ struct ContentView: View {
             GeometryReader { proxy in
                 // Pinned to the bottom, the block grows upwards for the first sounds only;
                 // further ones extend below the All sounds button and are reached by scrolling
-                let visibleRows = min(soundPlayer.activeSounds.count, Self.rowsAboveButton)
+                let visibleRows = min(soundPlayer.activeSounds.count, rowsAboveButton)
                 let header = visibleRows == 0
                     ? MixListView.emptyHeaderHeight + (currentPreset == nil ? 0 : MixListView.emptyArchiveHeight)
                     : MixListView.headerHeight
                 let height = { (rows: Int) -> CGFloat in
                     header + MixListView.iconHeight + MixListView.rowHeight * CGFloat(rows) + CGFloat(max(rows - 1, 0))
                 }
-                let topSpace = proxy.size.height - height(visibleRows) - Self.bottomSpace
+                let topSpace = proxy.size.height - height(visibleRows) - bottomSpace
                 MixListView(soundPlayer: soundPlayer,
                             timer: timer,
                             topSpace: topSpace,
-                            bottomSpace: Self.bottomSpace,
+                            bottomSpace: bottomSpace,
                             title: title,
                             icon: currentPreset?.symbol ?? Preset.customIcon,
                             onIcon: currentPreset.map { preset in { presetEdit = PresetEdit(preset: preset) } },
@@ -199,6 +248,8 @@ struct ContentView: View {
                             contentHeight: height(soundPlayer.activeSounds.count),
                             viewportHeight: proxy.size.height,
                             scrollProgress: $scrollProgress)
+                    .frame(maxWidth: Self.columnWidth)
+                    .frame(maxWidth: .infinity)
                     // A fresh list per fullscreen visit: it is rebuilt while invisible and comes
                     // back in its resting state, sounds pinned to the bottom
                     .id(listGeneration)
@@ -208,36 +259,52 @@ struct ContentView: View {
                     // Content fades towards the bottom edge, but never disappears completely
                     .mask(
                         LinearGradient(stops: [.init(color: .black, location: 0),
-                                               .init(color: .black, location: 1 - Self.bottomFadeHeight / proxy.size.height),
+                                               .init(color: .black, location: 1 - bottomFadeHeight / proxy.size.height),
                                                .init(color: .black.opacity(0.3), location: 1)],
                                        startPoint: .top, endPoint: .bottom)
                     )
             }
-            // Full screen height, so hiding the status bar never re-lays the list out
-            .ignoresSafeArea()
+            // Full screen height, so hiding the status bar never re-lays the list out.
+            // Not sideways: next to the iPad sidebar the column centres in the space that's left
+            .ignoresSafeArea(edges: .vertical)
             // The sounds only fade; the All sounds button below also slides down
             .modifier(FadeOut(isOut: isAmbientMode))
 
-            AllSoundsButton {
-                isAllSoundsPresented = true
+            if !hasSidebar {
+                AllSoundsButton {
+                    isAllSoundsPresented = true
+                }
+                .modifier(MoveOut(isOut: isAmbientMode, distance: Self.moveOutDistance))
+                .padding(.bottom, Self.buttonBottomPadding)
+                .ignoresSafeArea(edges: .bottom)
             }
-            .modifier(MoveOut(isOut: isAmbientMode, distance: Self.moveOutDistance))
-            .padding(.bottom, Self.buttonBottomPadding)
-            .ignoresSafeArea(edges: .bottom)
 
         }
     }
 
     private var header: some View {
         HStack {
+            if hasSidebar && sidebarColumn == .detailOnly {
+                Button {
+                    withAnimation { sidebarColumn = .all }
+                } label: {
+                    Image(systemName: "sidebar.leading")
+                        .headerIcon()
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Show sidebar")
+            }
             Button(action: enterAmbientMode) {
                 Image(systemName: "arrow.down.left.and.arrow.up.right")
                     .headerIcon()
             }
             .buttonStyle(.plain)
             Spacer()
-            selectMenu
-            Spacer()
+            // On iPad the mixes are in the sidebar
+            if !hasSidebar {
+                selectMenu
+                Spacer()
+            }
             Button {
                 isSettingsPresented = true
             } label: {
@@ -307,6 +374,40 @@ struct ContentView: View {
         .buttonStyle(.plain)
         // Glass on the menu itself, so the menu grows out of the pill instead of covering it
         .glass(in: Capsule())
+    }
+
+    /// A full-width iPad window has a sidebar for the mixes and a panel for the sounds; on iPhone,
+    /// and in a narrow iPad window, they stay in the Mixes menu at the top and a sheet
+    private var hasSidebar: Bool { horizontalSizeClass == .regular }
+
+    /// Fullscreen mode closes the sidebar and gives it back after, as it was
+    private var sidebarVisibility: Binding<NavigationSplitViewVisibility> {
+        Binding(get: { isAmbientMode ? .detailOnly : sidebarColumn },
+                set: { if !isAmbientMode { sidebarColumn = $0 } })
+    }
+
+    /// Mixes on top, then every sound, in one scrolling column on a solid dark ground
+    private var sidebar: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                MixSidebar(presets: presets.presets,
+                           customSounds: customSounds,
+                           selection: mixSelection,
+                           onCreate: createPreset,
+                           onEdit: { presetEdit = PresetEdit(preset: $0) })
+                AllSoundsSheet(soundPlayer: soundPlayer, isPanel: true)
+                    .padding(.top, 36)
+            }
+            .padding(.horizontal, 14)
+        }
+        .scrollIndicators(.hidden)
+        .background(Color.sheetBackground.ignoresSafeArea())
+        .containerBackground(Color.sheetBackground, for: .navigationSplitView)
+        // The bar only carries the system's button that closes the sidebar
+        .navigationTitle("")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(.hidden, for: .navigationBar)
+        .navigationSplitViewColumnWidth(min: 280, ideal: 340, max: 480)
     }
 
     /// Index of what plays, as the menu's pickers read and set it
@@ -533,28 +634,33 @@ struct FlyingTitle {
 /// Copy of the icon and title that travels to `target`, shrinking and fading on the way.
 private struct FlyingTitleView: View {
     let title: FlyingTitle
+    /// Archive button, in global space
     let target: CGRect
 
     var body: some View {
-        let isAway = title.phase != .start
-        let point = isAway ? CGPoint(x: target.midX, y: target.midY)
-                           : CGPoint(x: title.from.midX, y: title.from.midY)
-        VStack(spacing: 0) {
-            Image(systemName: title.icon)
-                .frame(height: MixListView.iconHeight)
-            Text(title.text)
-                .lineLimit(1)
-        }
-        .font(MixListView.titleFont)
-        .foregroundStyle(.primary)
-        .fixedSize()
+        GeometryReader { proxy in
+            // The frames are global; this view may start further right, next to a sidebar
+            let origin = proxy.frame(in: .global).origin
+            let isAway = title.phase != .start
+            let point = isAway ? CGPoint(x: target.midX, y: target.midY)
+                               : CGPoint(x: title.from.midX, y: title.from.midY)
+            VStack(spacing: 0) {
+                Image(systemName: title.icon)
+                    .frame(height: MixListView.iconHeight)
+                Text(title.text)
+                    .lineLimit(1)
+            }
+            .font(MixListView.titleFont)
+            .foregroundStyle(.primary)
+            .fixedSize()
             // Shrinks and blurs on the way, then vanishes into the icon
             .scaleEffect(isAway ? 0.15 : 1)
             .blur(radius: isAway ? 6 : 0)
             .opacity(title.phase == .gone ? 0 : 1)
-            .position(point)
-            .ignoresSafeArea()
-            .allowsHitTesting(false)
+            .position(x: point.x - origin.x, y: point.y - origin.y)
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
     }
 }
 
@@ -717,5 +823,91 @@ private struct PresetEditor: View {
         .buttonStyle(.plain)
         .accessibilityLabel(icon)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+/// The Mixes block of the iPad sidebar: the user's own mix, a divider, the saved mixes, a divider
+/// and a button for a new one. A check marks what plays; picking another plays it, like the Mixes
+/// menu on iPhone.
+private struct MixSidebar: View {
+    let presets: [Preset]
+    let customSounds: [Sound]
+    /// 0 is the user's own mix, then the presets in order
+    @Binding var selection: Int
+    var onCreate: () -> Void
+    var onEdit: (Preset) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Mixes")
+                .font(MixListView.titleFont)
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
+                .padding(.bottom, 8)
+                .accessibilityAddTraits(.isHeader)
+
+            row(index: 0, icon: Preset.customIcon, name: "Custom", sounds: customSounds)
+            divider
+            ForEach(Array(presets.enumerated()), id: \.element.id) { offset, preset in
+                row(index: offset + 1, icon: preset.symbol, name: preset.name, sounds: preset.sounds.map(\.sound))
+                    .contextMenu {
+                        Button {
+                            onEdit(preset)
+                        } label: {
+                            Label("Edit name and icon", systemImage: "pencil")
+                        }
+                    }
+            }
+            divider
+            Button(action: onCreate) {
+                Label("Create mix", systemImage: "plus")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 10)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.primary)
+        }
+    }
+
+    private var divider: some View {
+        Rectangle()
+            .fill(Color.mixSeparator)
+            .frame(height: 1)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 8)
+    }
+
+    private func row(index: Int, icon: String, name: String, sounds: [Sound]) -> some View {
+        Button {
+            selection = index
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: icon)
+                    .frame(width: 26)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(name)
+                    Text(sounds.isEmpty ? "No sounds" : sounds.map(\.name).joined(separator: " · "))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 8)
+                if selection == index {
+                    Image(systemName: "checkmark")
+                        .fontWeight(.semibold)
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            // A soft light behind what plays
+            .background(selection == index ? Color(.quaternarySystemFill) : .clear,
+                        in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(.primary)
+        .padding(.horizontal, 8)
     }
 }

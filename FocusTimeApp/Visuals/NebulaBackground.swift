@@ -200,7 +200,7 @@ struct NebulaBackground: View {
     let sounds: [Sound]
     let volumes: [Sound.ID: Float]
     let envelopes: [Sound.ID: EnvelopeMeter]
-    /// Capsules, in this view's coordinates, where the nebula shows through frosted glass
+    /// Capsules, in global space, where the nebula shows through frosted glass
     var glassFrames: [CGRect] = []
     @State private var driver = NebulaDriver()
 
@@ -211,6 +211,9 @@ struct NebulaBackground: View {
             TimelineView(.animation) { context in
                 let f = driver.advance(to: context.date, meter: meter, isPaused: isPaused,
                                        sounds: sounds, volumes: volumes, envelopes: envelopes)
+                // In this view's own coordinates: on iPad it starts to the right of the sidebar
+                let origin = proxy.frame(in: .global).origin
+                let capsules = glassFrames.map { $0.offsetBy(dx: -origin.x, dy: -origin.y) }
                 // The same picture for any piece of the screen: `area` is that piece in this view's coordinates
                 let shader = { (area: CGRect) in
                     ShaderLibrary.nebula(.float4(Float(-area.minX), Float(-area.minY),
@@ -223,7 +226,7 @@ struct NebulaBackground: View {
                         .colorEffect(shader(CGRect(origin: .zero, size: proxy.size)))
                     // The same frame through a real Gaussian blur, cut out where the glass is.
                     // Only the strip the pills sit in is drawn again, not the whole screen
-                    if let strip = glassStrip {
+                    if let strip = Self.strip(around: capsules) {
                         Rectangle()
                             .frame(width: strip.width, height: strip.height)
                             .colorEffect(shader(strip))
@@ -231,7 +234,7 @@ struct NebulaBackground: View {
                             .saturation(1.3)
                             .mask {
                                 ZStack(alignment: .topLeading) {
-                                    ForEach(Array(glassFrames.enumerated()), id: \.offset) { _, rect in
+                                    ForEach(Array(capsules.enumerated()), id: \.offset) { _, rect in
                                         Capsule()
                                             .frame(width: rect.width, height: rect.height)
                                             .offset(x: rect.minX - strip.minX, y: rect.minY - strip.minY)
@@ -248,9 +251,9 @@ struct NebulaBackground: View {
     }
 
     /// The area around all the pills, with room for the blur to reach past their edges
-    private var glassStrip: CGRect? {
-        guard let first = glassFrames.first else { return nil }
-        return glassFrames.dropFirst().reduce(first) { $0.union($1) }
+    private static func strip(around capsules: [CGRect]) -> CGRect? {
+        guard let first = capsules.first else { return nil }
+        return capsules.dropFirst().reduce(first) { $0.union($1) }
             .insetBy(dx: -2 * Self.glassBlurRadius, dy: -2 * Self.glassBlurRadius)
     }
 }

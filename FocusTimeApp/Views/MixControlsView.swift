@@ -107,7 +107,8 @@ struct MixListView: View {
                     sound: sound,
                     volume: Binding(get: { soundPlayer.volume(of: sound) },
                                     set: { soundPlayer.setVolume($0, for: sound) }),
-                    bottomFadeHeight: bottomSpace
+                    bottomFadeHeight: bottomSpace,
+                    windowHeight: viewportHeight
                 )
                 // Full width with the padding inside, so the slider knob and the blur aren't cut
                 // at the sides
@@ -266,6 +267,8 @@ struct SoundVolumeRow: View {
     @Binding var volume: Float
     /// Zone at the bottom of the screen where the row blurs progressively
     var bottomFadeHeight: CGFloat
+    /// Height of the window: the list fills it, so the zone ends at its bottom edge
+    var windowHeight: CGFloat
 
     /// Mute, normal and maximum volume pull the slider in when it comes close
     private static let magneticPoints: [Float] = [0, 1, SoundPlayer.maxVolume]
@@ -302,8 +305,9 @@ struct SoundVolumeRow: View {
         }
         .foregroundStyle(.primary)
         // Content of rows sinking into the bottom zone blurs more the deeper they are
-        .visualEffect { [bottomFadeHeight] content, proxy in
-            let fadeTop = UIScreen.main.bounds.height - bottomFadeHeight
+        .visualEffect { [bottomFadeHeight, windowHeight] content, proxy in
+            // Global space is the window's, also in a resized iPad window
+            let fadeTop = windowHeight - bottomFadeHeight
             let depth = min(max((proxy.frame(in: .global).midY - fadeTop) / bottomFadeHeight, 0), 1)
             return content.blur(radius: depth * MixListView.maxBottomBlur)
         }

@@ -5,12 +5,61 @@ import WrappingHStack
 /// stages or take it out. Sounds without audio yet are drawn dashed and do nothing.
 struct AllSoundsSheet: View {
     @ObservedObject var soundPlayer: SoundPlayer
+    /// The "Sounds" block of the iPad sidebar rather than a sheet: a header with Clear, then the
+    /// list at full height, scrolled by the sidebar itself
+    var isPanel = false
     /// What Clear removed, until something new plays
     @State private var clearedMix: [(sound: Sound, volume: Float)]?
     /// Whether the cleared mix was playing; Undo brings a paused mix back paused
     @State private var wasPlayingBeforeClear = true
 
     var body: some View {
+        if isPanel {
+            VStack(spacing: 0) {
+                HStack {
+                    Text("Sounds")
+                        .font(MixListView.titleFont)
+                        .accessibilityAddTraits(.isHeader)
+                    Spacer()
+                    if clearedMix != nil {
+                        Button(action: undoClear) {
+                            Label("Undo", systemImage: "arrow.uturn.backward")
+                        }
+                        .accessibilityLabel("Undo clear")
+                    } else {
+                        Button("Clear", action: clear)
+                            .disabled(soundPlayer.activeSounds.isEmpty)
+                    }
+                }
+                .buttonStyle(.bordered)
+                .buttonBorderShape(.capsule)
+                .tint(.primary)
+                .padding(.horizontal, 20)
+                .padding(.top, 24)
+                .padding(.bottom, 4)
+                soundsContent
+            }
+            .onChange(of: soundPlayer.activeSounds) { _, sounds in
+                if !sounds.isEmpty { withAnimation { clearedMix = nil } }
+            }
+        } else {
+            sheet
+        }
+    }
+
+    private func clear() {
+        let mix = soundPlayer.activeSounds.map { (sound: $0, volume: soundPlayer.volume(of: $0)) }
+        wasPlayingBeforeClear = !soundPlayer.isPaused
+        withAnimation(.snappy) { soundPlayer.clear() }
+        withAnimation { clearedMix = mix }
+    }
+
+    private func undoClear() {
+        guard let mix = clearedMix else { return }
+        withAnimation(.snappy) { soundPlayer.apply(mix, startPlaying: wasPlayingBeforeClear) }
+    }
+
+    private var sheet: some View {
         NavigationStack {
             sounds
                 .sheetTitle("All sounds")
@@ -20,22 +69,15 @@ struct AllSoundsSheet: View {
                     }
                     // Clear and Undo are separate items, so the toolbar swaps them with its own
                     // standard transition instead of morphing one label into the other
-                    if let mix = clearedMix {
+                    if clearedMix != nil {
                         ToolbarItem(id: "undo", placement: .topBarTrailing) {
-                            SheetIconButton(systemImage: "arrow.uturn.backward") {
-                                withAnimation(.snappy) { soundPlayer.apply(mix, startPlaying: wasPlayingBeforeClear) }
-                            }
-                            .accessibilityLabel("Undo clear")
+                            SheetIconButton(systemImage: "arrow.uturn.backward", action: undoClear)
+                                .accessibilityLabel("Undo clear")
                         }
                     } else {
                         ToolbarItem(id: "clear", placement: .topBarTrailing) {
-                            SheetTextButton("Clear") {
-                                let mix = soundPlayer.activeSounds.map { (sound: $0, volume: soundPlayer.volume(of: $0)) }
-                                wasPlayingBeforeClear = !soundPlayer.isPaused
-                                withAnimation(.snappy) { soundPlayer.clear() }
-                                withAnimation { clearedMix = mix }
-                            }
-                            .disabled(soundPlayer.activeSounds.isEmpty)
+                            SheetTextButton("Clear", action: clear)
+                                .disabled(soundPlayer.activeSounds.isEmpty)
                         }
                     }
                 }
@@ -48,22 +90,26 @@ struct AllSoundsSheet: View {
 
     private var sounds: some View {
         ScrollView(.vertical, showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 24) {
-                let groups = allGroups
-                ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
-                    // Divider wherever the kind of sound changes between neighbours
-                    if index > 0, category(of: groups[index - 1])?.id != category(of: group)?.id {
-                        Rectangle()
-                            .fill(Color(.separator))
-                            .frame(height: 1)
-                            .padding(.horizontal, 16)
-                    }
-                    groupView(group)
-                }
-            }
-            .padding(.top, 12)
-            .padding(.bottom, 28)
+            soundsContent
         }
+    }
+
+    private var soundsContent: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            let groups = allGroups
+            ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
+                // Divider wherever the kind of sound changes between neighbours
+                if index > 0, category(of: groups[index - 1])?.id != category(of: group)?.id {
+                    Rectangle()
+                        .fill(Color(.separator))
+                        .frame(height: 1)
+                        .padding(.horizontal, 16)
+                }
+                groupView(group)
+            }
+        }
+        .padding(.top, 12)
+        .padding(.bottom, 28)
     }
 
     private func groupView(_ group: SoundGroup) -> some View {
@@ -131,7 +177,7 @@ private struct SoundChip: View {
                         .opacity(isActive ? 1 : (sound.isAvailable ? 0.4 : 0.3))
                 }
             }
-            .foregroundStyle(isActive ? Color(.systemBackground) : .primary)
+            .foregroundStyle(isActive ? Color.black : .primary)
             .opacity(sound.isAvailable ? 1 : 0.7)
             .frame(height: 44)
             .padding(.horizontal, 12)
@@ -156,7 +202,7 @@ private struct SoundChip: View {
                 RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Color(.quaternarySystemFill), lineWidth: 1)
             }
         } else {
-            chipShape.fill(isActive ? Color.primary : Color(.quaternarySystemFill))
+            chipShape.fill(isActive ? Color.white : Color(.quaternarySystemFill))
         }
     }
 }

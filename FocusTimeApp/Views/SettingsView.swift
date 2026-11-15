@@ -3,11 +3,20 @@ import SwiftUI
 /// Settings page, pushed from the main screen. For now it holds only the preset archive.
 struct SettingsView: View {
     @ObservedObject var presets: PresetStore
+    /// Shown as a full-screen cover (iPad) instead of pushed: it closes with its own button
+    var isModal = false
 
     var body: some View {
         PresetArchiveView(presets: presets)
-            // The main screen hides the bar; this page needs it for the back button
+            // The main screen hides the bar; this page needs it for the back or close button
             .toolbar(.visible, for: .navigationBar)
+            .toolbar {
+                if isModal {
+                    ToolbarItem(placement: .topBarLeading) {
+                        SheetCloseButton()
+                    }
+                }
+            }
     }
 }
 
@@ -26,6 +35,8 @@ private struct PresetArchiveView: View {
     /// Separators stop this far from the screen edges; also the rows' trailing padding
     private static let separatorInset: CGFloat = 16
     private static let rowPadding: CGFloat = 15
+    /// Widest the list gets, so rows on iPad don't stretch across the whole screen
+    private static let maxWidth: CGFloat = 640
 
     private var isSelecting: Bool { !presets.archived.isEmpty }
     private var selected: [Preset] { presets.archived.filter { selection.contains($0.id) } }
@@ -50,7 +61,7 @@ private struct PresetArchiveView: View {
                 // inset past the checkbox, so it's drawn here and reaches out of the content
                 .overlay(alignment: .bottom) {
                     GeometryReader { proxy in
-                        let frame = proxy.frame(in: .global)
+                        let frame = proxy.frame(in: .named("archiveList"))
                         Rectangle()
                             .fill(Color(.separator))
                             .frame(width: frame.maxX - Self.separatorInset, height: 1 / displayScale)
@@ -81,6 +92,9 @@ private struct PresetArchiveView: View {
             }
         }
         .listStyle(.plain)
+        .coordinateSpace(.named("archiveList"))
+        .frame(maxWidth: Self.maxWidth)
+        .frame(maxWidth: .infinity)
         // The list's default top inset leaves a gap under the bar that looks like a missing header
         .contentMargins(.top, 12, for: .scrollContent)
         // Backgrounds / Secondary, the same shade as the elevated sheets
@@ -102,6 +116,20 @@ private struct PresetArchiveView: View {
                     }
                     .tint(.red)
                     .disabled(selection.isEmpty)
+                    // Attached to the button, so the popup grows out of it
+                    .confirmationDialog(deleteTitle,
+                                        isPresented: Binding(get: { !pendingDelete.isEmpty },
+                                                             set: { if !$0 { pendingDelete = [] } }),
+                                        titleVisibility: .visible) {
+                        Button("Delete Permanently", role: .destructive) {
+                            withAnimation {
+                                pendingDelete.forEach(presets.delete)
+                                selection.subtract(pendingDelete.map(\.id))
+                            }
+                        }
+                    } message: {
+                        Text("This can’t be undone.")
+                    }
                 }
             }
         }
@@ -120,18 +148,6 @@ private struct PresetArchiveView: View {
                 .foregroundStyle(.primary)
                 .accessibilityElement(children: .combine)
             }
-        }
-        .alert(deleteTitle,
-               isPresented: Binding(get: { !pendingDelete.isEmpty }, set: { if !$0 { pendingDelete = [] } })) {
-            Button("Cancel", role: .cancel) {}
-            Button("Delete", role: .destructive) {
-                withAnimation {
-                    pendingDelete.forEach(presets.delete)
-                    selection.subtract(pendingDelete.map(\.id))
-                }
-            }
-        } message: {
-            Text("This can’t be undone.")
         }
     }
 
