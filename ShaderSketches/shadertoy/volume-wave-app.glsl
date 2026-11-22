@@ -1,4 +1,4 @@
-// VolumeWave — Shadertoy port of FocusTimeApp/Visuals/VolumeWave.metal (the current app background).
+// VolumeWave — Shadertoy port of Ambienty/Visuals/VolumeWave.metal (the current app background).
 //
 // Two passes, like the app (Swift driver + Metal shader):
 //   Buffer A — the driver. iChannel0 = Music / SoundCloud / Microphone, iChannel1 = Buffer A (itself).

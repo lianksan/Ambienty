@@ -1,0 +1,190 @@
+import Foundation
+import Security
+import AppIntents
+
+/// What the app and its widgets share: the list of mixes and what plays, kept in the App Group, and
+/// the intents the widgets' toggles run.
+enum SharedConfig {
+    static let appGroup = "group.com.liankevich.Ambienty"
+    /// Kinds of the widgets, to reload them by name
+    static let mixesWidgetKind = "com.liankevich.Ambienty.mixes"
+    static let mixControlKind = "com.liankevich.Ambienty.mixControl"
+}
+
+struct WidgetMix: Codable, Identifiable, Hashable {
+    var id: String
+    var name: String
+    var symbol: String
+}
+
+/// The app's state as the widgets see it.
+struct WidgetSnapshot: Codable, Equatable {
+    var mixes: [WidgetMix]
+    /// The mix that is selected: a preset's id, or `WidgetStore.customID`
+    var selectedID: String
+    var isPlaying: Bool
+
+    static let placeholder = WidgetSnapshot(
+        mixes: [WidgetMix(id: WidgetStore.customID, name: "Custom", symbol: "hammer.fill")],
+        selectedID: WidgetStore.customID, isPlaying: false)
+
+    func isOn(_ id: String) -> Bool { isPlaying && selectedID == id }
+}
+
+/// Kept in the keychain's shared access group, which, unlike an App Group, a free developer account may
+/// use. The first group in the entitlement is the default, so items need no explicit group.
+enum WidgetStore {
+    static let customID = "custom"
+    private static let snapshotKey = "widgetSnapshot"
+    private static let pendingKey = "widgetPendingToggle"
+
+    #if os(macOS)
+    // Both sandboxes may use this folder in the real home directory (a development-only exception)
+    private static var folder: URL {
+        let home = getpwuid(getuid()).map { String(cString: $0.pointee.pw_dir) } ?? NSHomeDirectory()
+        return URL(fileURLWithPath: home).appendingPathComponent("Library/Application Support/AmbientyShared")
+    }
+
+    private static func load(_ key: String) -> Data? { try? Data(contentsOf: folder.appendingPathComponent(key)) }
+
+    private static func save(_ data: Data?, _ key: String) {
+        let url = folder.appendingPathComponent(key)
+        guard let data else { try? FileManager.default.removeItem(at: url); return }
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try? data.write(to: url, options: .atomic)
+    }
+    #else
+    private static func query(_ key: String) -> [String: Any] {
+        [kSecClass as String: kSecClassGenericPassword,
+         kSecAttrService as String: "ambienty.widgets",
+         kSecAttrAccount as String: key]
+    }
+
+    private static func load(_ key: String) -> Data? {
+        var q = query(key)
+        q[kSecReturnData as String] = true
+        q[kSecMatchLimit as String] = kSecMatchLimitOne
+        var out: AnyObject?
+        return SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess ? out as? Data : nil
+    }
+
+    private static func save(_ data: Data?, _ key: String) {
+        SecItemDelete(query(key) as CFDictionary)
+        guard let data else { return }
+        var q = query(key)
+        q[kSecValueData as String] = data
+        q[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
+        SecItemAdd(q as CFDictionary, nil)
+    }
+    #endif
+
+    static func read() -> WidgetSnapshot {
+        guard let data = load(snapshotKey),
+              let snapshot = try? JSONDecoder().decode(WidgetSnapshot.self, from: data) else { return .placeholder }
+        return snapshot
+    }
+
+    static func write(_ snapshot: WidgetSnapshot) {
+        save(try? JSONEncoder().encode(snapshot), snapshotKey)
+    }
+
+    /// A toggle that arrived before the app was ready for it; the app takes it up on launch
+    static func setPending(_ command: String?) { save(command?.data(using: .utf8), pendingKey) }
+    /// Tells a running app, from whichever process, that a toggle is waiting
+    static let pendingNotification = "com.liankevich.ambienty.pendingToggle"
+    static func notifyPending() {
+        CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
+                                             CFNotificationName(pendingNotification as CFString), nil, nil, true)
+    }
+    static func takePending() -> String? {
+        guard let data = load(pendingKey) else { return nil }
+        save(nil, pendingKey)
+        return String(data: data, encoding: .utf8)
+    }
+}
+
+/// Entry points the app installs; the intents call them when they run in the app's process.
+enum AppHooks {
+    /// Plays the mix, or pauses it if it plays already
+    nonisolated(unsafe) static var toggleMix: ((String) -> Void)?
+    /// Plays the mix (true) or pauses it (false)
+    nonisolated(unsafe) static var setMix: ((String, Bool) -> Void)?
+}
+
+// MARK: - Entity
+
+struct MixEntity: AppEntity {
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Mix"
+    static let defaultQuery = MixQuery()
+
+    var id: String
+    var name: String
+    var symbol: String
+
+    var displayRepresentation: DisplayRepresentation {
+        DisplayRepresentation(title: "\(name)", image: .init(systemName: symbol))
+    }
+
+    init(_ mix: WidgetMix) {
+        id = mix.id
+        name = mix.name
+        symbol = mix.symbol
+    }
+}
+
+struct MixQuery: EntityQuery {
+    func entities(for identifiers: [String]) async throws -> [MixEntity] {
+        WidgetStore.read().mixes.filter { identifiers.contains($0.id) }.map(MixEntity.init)
+    }
+
+    func suggestedEntities() async throws -> [MixEntity] {
+        WidgetStore.read().mixes.map(MixEntity.init)
+    }
+}
+
+// MARK: - Intents
+
+/// A mix's toggle on a home screen widget. It plays audio, so the system runs it inside the app.
+struct ToggleMixIntent: AudioPlaybackIntent {
+    static let title: LocalizedStringResource = "Play or pause mix"
+    static let isDiscoverable = false
+
+    @Parameter(title: "Mix") var mixID: String
+
+    init() {}
+    init(mixID: String) { self.mixID = mixID }
+
+    func perform() async throws -> some IntentResult {
+        if let toggle = AppHooks.toggleMix {
+            toggle(mixID)
+        } else {
+            WidgetStore.setPending(mixID)
+            WidgetStore.notifyPending()
+        }
+        return .result()
+    }
+}
+
+/// A mix's toggle in Control Center.
+struct SetMixIntent: SetValueIntent, AudioPlaybackIntent {
+    static let title: LocalizedStringResource = "Play mix"
+    static let isDiscoverable = false
+
+    @Parameter(title: "Mix") var mixID: String
+    @Parameter(title: "Playing") var value: Bool
+
+    init() {}
+    init(mixID: String) { self.mixID = mixID }
+    init(mixID: String, value: Bool) { self.mixID = mixID; self.value = value }
+
+    func perform() async throws -> some IntentResult {
+        if let set = AppHooks.setMix {
+            set(mixID, value)
+        } else if value {
+            // Not in the app's process (as on the Mac): the app picks it up
+            WidgetStore.setPending(mixID)
+            WidgetStore.notifyPending()
+        }
+        return .result()
+    }
+}
