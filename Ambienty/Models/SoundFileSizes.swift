@@ -2,6 +2,7 @@
 // known before an On-Demand Resource is downloaded.
 let soundFileSizes: [String: Int64] = [
     "bee.wav": 910492,
+    "birds.wav": 1551438,
     "boiling-water.wav": 552700,
     "bubbles.wav": 563608,
     "campfire.wav": 2557844,
@@ -16,7 +17,9 @@ let soundFileSizes: [String: Int64] = [
     "paper.wav": 370172,
     "rain.wav": 832320,
     "river.wav": 3074924,
+    "train.wav": 1536078,
     "underwater.wav": 411502,
+    "vacuum.wav": 694666,
     "vinyl.wav": 1298808,
     "washing-machine.wav": 1187712,
     "waterfall.wav": 396936,

@@ -48,6 +48,7 @@ private let catalogue: [SoundCategory] = [
     SoundCategory(id: "ambient", groups: [
         // Sounds that existed under another group keep their old id, so saved presets still find them
         SoundGroup(id: "nature", title: "Nature", icon: nil, sounds: [
+            file("nature", "Birds", "birds.wav", .flicker, 0xC8E86A, icon: "bird.fill"),
             file("nature", "Bee", "bee.wav", .flutter, 0xFFC233, icon: "camera.macro"),
             file("nature", "Campfire", "campfire.wav", .flicker, 0xFF6A2B, icon: "flame.fill"),
             file("nature", "Rain", "rain.wav", .grain, 0x5FA8F0, icon: "cloud.rain.fill")
@@ -64,9 +65,11 @@ private let catalogue: [SoundCategory] = [
             file("things", "Keyboard", "keyboard.wav", .flicker, 0xB79CFF, icon: "keyboard.fill"),
             file("things", "Paper", "paper.wav", .flicker, 0xE8D2A8, icon: "doc.text.fill"),
             file("things", "Vinyl", "vinyl.wav", .grain, 0xC98A5A, icon: "opticaldisc.fill"),
+            file("things", "Vacuum", "vacuum.wav", .steady, 0xA8B8D8, icon: "fan.fill"),
             file("things", "Washing machine", "washing-machine.wav", .pulse, 0x7FD1FF, icon: "washer.fill")
         ]),
         SoundGroup(id: "transport", title: "Transport", icon: nil, sounds: [
+            file("transport", "Train", "train.wav", .rhythm, 0xFFD166, icon: "train.side.front.car"),
             file("transport", "Helicopter", "helicopter.wav", .pulse, 0xA8C256, icon: "fanblades.fill"),
             file("transport", "Engine", "engine.wav", .steady, 0xF0503C, icon: "engine.combustion.fill")
         ]),

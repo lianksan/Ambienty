@@ -13,20 +13,23 @@
 		5D58F80421E4D93398C02699 /* melody_4.wav in Resources */ = {isa = PBXBuildFile; fileRef = 5D96121838247E9AAF3668A4 /* melody_4.wav */; };
 		5D66C02E8214BD3459C34B1E /* melody_5.wav in Resources */ = {isa = PBXBuildFile; fileRef = 5DA6B12D31CBED3162BFEDA9 /* melody_5.wav */; };
 		5D173765B3E9F145BBFC9F48 /* bee.wav in Resources */ = {isa = PBXBuildFile; fileRef = 5DB2980226CCEE29DD09C87A /* bee.wav */; };
+		5D9483E89612ACC70DC99FC5 /* birds.wav in Resources */ = {isa = PBXBuildFile; fileRef = 5DC6960E463A5D23B82D8BA0 /* birds.wav */; };
 		5D86AA64B3D73D6489955704 /* campfire.wav in Resources */ = {isa = PBXBuildFile; fileRef = 5D71FF82673AF39F8612B0B0 /* campfire.wav */; };
 		5DF64D28B98798A77B40F962 /* rain.wav in Resources */ = {isa = PBXBuildFile; fileRef = 5DE85B577EF9E713384FABC2 /* rain.wav */; };
+		5DC9A1DE7E31A13FB407DF0D /* river.wav in Resources */ = {isa = PBXBuildFile; fileRef = 5D71A3F94B2392345C35F6A4 /* river.wav */; };
+		5DBAD46692AC19839C4509F4 /* waterfall.wav in Resources */ = {isa = PBXBuildFile; fileRef = 5DD596475F0301C67062FC8E /* waterfall.wav */; };
+		5D5FDD6D6F39AB0170A7CB23 /* waves.wav in Resources */ = {isa = PBXBuildFile; fileRef = 5D3E545A8D4AD49B39B0289B /* waves.wav */; };
 		5D29AACD770CFD04F3C73F8D /* keyboard.wav in Resources */ = {isa = PBXBuildFile; fileRef = 5D4E1267F2B1DB6EC0E21A87 /* keyboard.wav */; };
 		5D9C1CE519168261FDA7B6C6 /* paper.wav in Resources */ = {isa = PBXBuildFile; fileRef = 5D9F639A66F2E0E985CF334C /* paper.wav */; };
+		5D8BFB9BDE95B9EE12DC6203 /* vacuum.wav in Resources */ = {isa = PBXBuildFile; fileRef = 5D9133A57B5D2526715EFD76 /* vacuum.wav */; };
 		5DE3CE853AEA627944B7E78E /* vinyl.wav in Resources */ = {isa = PBXBuildFile; fileRef = 5D2198524CE6FB6715A29AD7 /* vinyl.wav */; };
 		5D7039F8C10F8A8727357CE7 /* washing-machine.wav in Resources */ = {isa = PBXBuildFile; fileRef = 5D5E6665005B44614D2B6A62 /* washing-machine.wav */; };
 		5DC3926B09D8DB421A44068B /* engine.wav in Resources */ = {isa = PBXBuildFile; fileRef = 5DDFD11E2EB1837B2EDC18C0 /* engine.wav */; };
 		5D28E8DAC8AB439BCF9B5F71 /* helicopter.wav in Resources */ = {isa = PBXBuildFile; fileRef = 5DD405F4C7B767B479EE20CD /* helicopter.wav */; };
+		5D4117F80733C2F4B328DB37 /* train.wav in Resources */ = {isa = PBXBuildFile; fileRef = 5D40496A8C2A89199CA444AD /* train.wav */; };
 		5D1C823386D1A59D5C7B1A37 /* boiling-water.wav in Resources */ = {isa = PBXBuildFile; fileRef = 5DE7435B4177A9D94788BA8E /* boiling-water.wav */; };
 		5D909D262A835804B1F28827 /* bubbles.wav in Resources */ = {isa = PBXBuildFile; fileRef = 5D4B33B8A56437EC8D6A399D /* bubbles.wav */; };
-		5D623E4B33B8587FF14D9613 /* river.wav in Resources */ = {isa = PBXBuildFile; fileRef = 5D367D00FDDC893073555DFE /* river.wav */; };
 		5D320A5482F157B5032710AC /* underwater.wav in Resources */ = {isa = PBXBuildFile; fileRef = 5D80700E26C929281ABCDD36 /* underwater.wav */; };
-		5DD5F3C06C7E11F3E9B19664 /* waterfall.wav in Resources */ = {isa = PBXBuildFile; fileRef = 5D29227034B3FACE5C5A4C5A /* waterfall.wav */; };
-		5D57936C3481F6940B545622 /* waves.wav in Resources */ = {isa = PBXBuildFile; fileRef = 5DDAB099D174EA3872CB64F7 /* waves.wav */; };
 		62B63C302E13BBFF000D827B /* WrappingHStack in Frameworks */ = {isa = PBXBuildFile; productRef = 62B63C2F2E13BBFF000D827B /* WrappingHStack */; };
 		6A00000D2E20000100A00001 /* AmbientyWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 6A0000022E20000100A00001 /* AmbientyWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
@@ -62,20 +65,23 @@
 		5D96121838247E9AAF3668A4 /* melody_4.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = melody_4.wav; sourceTree = "<group>"; };
 		5DA6B12D31CBED3162BFEDA9 /* melody_5.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = melody_5.wav; sourceTree = "<group>"; };
 		5DB2980226CCEE29DD09C87A /* bee.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = bee.wav; sourceTree = "<group>"; };
+		5DC6960E463A5D23B82D8BA0 /* birds.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = birds.wav; sourceTree = "<group>"; };
 		5D71FF82673AF39F8612B0B0 /* campfire.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = campfire.wav; sourceTree = "<group>"; };
 		5DE85B577EF9E713384FABC2 /* rain.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = rain.wav; sourceTree = "<group>"; };
+		5D71A3F94B2392345C35F6A4 /* river.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = river.wav; sourceTree = "<group>"; };
+		5DD596475F0301C67062FC8E /* waterfall.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = waterfall.wav; sourceTree = "<group>"; };
+		5D3E545A8D4AD49B39B0289B /* waves.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = waves.wav; sourceTree = "<group>"; };
 		5D4E1267F2B1DB6EC0E21A87 /* keyboard.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = keyboard.wav; sourceTree = "<group>"; };
 		5D9F639A66F2E0E985CF334C /* paper.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = paper.wav; sourceTree = "<group>"; };
+		5D9133A57B5D2526715EFD76 /* vacuum.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = vacuum.wav; sourceTree = "<group>"; };
 		5D2198524CE6FB6715A29AD7 /* vinyl.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = vinyl.wav; sourceTree = "<group>"; };
 		5D5E6665005B44614D2B6A62 /* washing-machine.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = washing-machine.wav; sourceTree = "<group>"; };
 		5DDFD11E2EB1837B2EDC18C0 /* engine.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = engine.wav; sourceTree = "<group>"; };
 		5DD405F4C7B767B479EE20CD /* helicopter.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = helicopter.wav; sourceTree = "<group>"; };
+		5D40496A8C2A89199CA444AD /* train.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = train.wav; sourceTree = "<group>"; };
 		5DE7435B4177A9D94788BA8E /* boiling-water.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = boiling-water.wav; sourceTree = "<group>"; };
 		5D4B33B8A56437EC8D6A399D /* bubbles.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = bubbles.wav; sourceTree = "<group>"; };
-		5D367D00FDDC893073555DFE /* river.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = river.wav; sourceTree = "<group>"; };
 		5D80700E26C929281ABCDD36 /* underwater.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = underwater.wav; sourceTree = "<group>"; };
-		5D29227034B3FACE5C5A4C5A /* waterfall.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = waterfall.wav; sourceTree = "<group>"; };
-		5DDAB099D174EA3872CB64F7 /* waves.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = waves.wav; sourceTree = "<group>"; };
 		628084DA2DFF045D00D02BCB /* Ambienty.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Ambienty.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		6A0000022E20000100A00001 /* AmbientyWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = AmbientyWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -91,20 +97,23 @@
 				Sounds/Melodies/melody_4.wav,
 				Sounds/Melodies/melody_5.wav,
 				Sounds/Nature/bee.wav,
+				Sounds/Nature/birds.wav,
 				Sounds/Nature/campfire.wav,
 				Sounds/Nature/rain.wav,
+				Sounds/Nature/river.wav,
+				Sounds/Nature/waterfall.wav,
+				Sounds/Nature/waves.wav,
 				Sounds/Things/keyboard.wav,
 				Sounds/Things/paper.wav,
+				Sounds/Things/vacuum.wav,
 				Sounds/Things/vinyl.wav,
 				Sounds/Things/washing-machine.wav,
 				Sounds/Transport/engine.wav,
 				Sounds/Transport/helicopter.wav,
+				Sounds/Transport/train.wav,
 				Sounds/Water/boiling-water.wav,
 				Sounds/Water/bubbles.wav,
-				Sounds/Water/river.wav,
 				Sounds/Water/underwater.wav,
-				Sounds/Water/waterfall.wav,
-				Sounds/Water/waves.wav,
 			);
 			target = 628084D92DFF045D00D02BCB /* Ambienty */;
 		};
@@ -176,8 +185,12 @@
 			isa = PBXGroup;
 			children = (
 				5DB2980226CCEE29DD09C87A /* bee.wav */,
+				5DC6960E463A5D23B82D8BA0 /* birds.wav */,
 				5D71FF82673AF39F8612B0B0 /* campfire.wav */,
 				5DE85B577EF9E713384FABC2 /* rain.wav */,
+				5D71A3F94B2392345C35F6A4 /* river.wav */,
+				5DD596475F0301C67062FC8E /* waterfall.wav */,
+				5D3E545A8D4AD49B39B0289B /* waves.wav */,
 			);
 			path = Nature;
 			sourceTree = "<group>";
@@ -187,6 +200,7 @@
 			children = (
 				5D4E1267F2B1DB6EC0E21A87 /* keyboard.wav */,
 				5D9F639A66F2E0E985CF334C /* paper.wav */,
+				5D9133A57B5D2526715EFD76 /* vacuum.wav */,
 				5D2198524CE6FB6715A29AD7 /* vinyl.wav */,
 				5D5E6665005B44614D2B6A62 /* washing-machine.wav */,
 			);
@@ -198,6 +212,7 @@
 			children = (
 				5DDFD11E2EB1837B2EDC18C0 /* engine.wav */,
 				5DD405F4C7B767B479EE20CD /* helicopter.wav */,
+				5D40496A8C2A89199CA444AD /* train.wav */,
 			);
 			path = Transport;
 			sourceTree = "<group>";
@@ -207,10 +222,7 @@
 			children = (
 				5DE7435B4177A9D94788BA8E /* boiling-water.wav */,
 				5D4B33B8A56437EC8D6A399D /* bubbles.wav */,
-				5D367D00FDDC893073555DFE /* river.wav */,
 				5D80700E26C929281ABCDD36 /* underwater.wav */,
-				5D29227034B3FACE5C5A4C5A /* waterfall.wav */,
-				5DDAB099D174EA3872CB64F7 /* waves.wav */,
 			);
 			path = Water;
 			sourceTree = "<group>";
@@ -352,20 +364,23 @@
 				5D58F80421E4D93398C02699 /* melody_4.wav in Resources */,
 				5D66C02E8214BD3459C34B1E /* melody_5.wav in Resources */,
 				5D173765B3E9F145BBFC9F48 /* bee.wav in Resources */,
+				5D9483E89612ACC70DC99FC5 /* birds.wav in Resources */,
 				5D86AA64B3D73D6489955704 /* campfire.wav in Resources */,
 				5DF64D28B98798A77B40F962 /* rain.wav in Resources */,
+				5DC9A1DE7E31A13FB407DF0D /* river.wav in Resources */,
+				5DBAD46692AC19839C4509F4 /* waterfall.wav in Resources */,
+				5D5FDD6D6F39AB0170A7CB23 /* waves.wav in Resources */,
 				5D29AACD770CFD04F3C73F8D /* keyboard.wav in Resources */,
 				5D9C1CE519168261FDA7B6C6 /* paper.wav in Resources */,
+				5D8BFB9BDE95B9EE12DC6203 /* vacuum.wav in Resources */,
 				5DE3CE853AEA627944B7E78E /* vinyl.wav in Resources */,
 				5D7039F8C10F8A8727357CE7 /* washing-machine.wav in Resources */,
 				5DC3926B09D8DB421A44068B /* engine.wav in Resources */,
 				5D28E8DAC8AB439BCF9B5F71 /* helicopter.wav in Resources */,
+				5D4117F80733C2F4B328DB37 /* train.wav in Resources */,
 				5D1C823386D1A59D5C7B1A37 /* boiling-water.wav in Resources */,
 				5D909D262A835804B1F28827 /* bubbles.wav in Resources */,
-				5D623E4B33B8587FF14D9613 /* river.wav in Resources */,
 				5D320A5482F157B5032710AC /* underwater.wav in Resources */,
-				5DD5F3C06C7E11F3E9B19664 /* waterfall.wav in Resources */,
-				5D57936C3481F6940B545622 /* waves.wav in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
