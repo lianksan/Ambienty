@@ -5,10 +5,12 @@ import AppIntents
 /// What the app and its widgets share: the list of mixes and what plays, kept in the App Group, and
 /// the intents the widgets' toggles run.
 enum SharedConfig {
-    static let appGroup = "group.com.liankevich.Ambienty"
+    static let appGroup = "group.com.liankevich.FocusTimeApp"
+    /// The App Group of the Mac app and its widgets; on macOS the id starts with the Team ID
+    static let macAppGroup = "VYJFY9P3W4.com.liankevich.FocusTimeApp"
     /// Kinds of the widgets, to reload them by name
-    static let mixesWidgetKind = "com.liankevich.Ambienty.mixes"
-    static let mixControlKind = "com.liankevich.Ambienty.mixControl"
+    static let mixesWidgetKind = "com.liankevich.FocusTimeApp.mixes"
+    static let mixControlKind = "com.liankevich.FocusTimeApp.mixControl"
 }
 
 struct WidgetMix: Codable, Identifiable, Hashable {
@@ -39,10 +41,10 @@ enum WidgetStore {
     private static let pendingKey = "widgetPendingToggle"
 
     #if os(macOS)
-    // Both sandboxes may use this folder in the real home directory (a development-only exception)
+    // The app and its widgets share the App Group's container
     private static var folder: URL {
-        let home = getpwuid(getuid()).map { String(cString: $0.pointee.pw_dir) } ?? NSHomeDirectory()
-        return URL(fileURLWithPath: home).appendingPathComponent("Library/Application Support/AmbientyShared")
+        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: SharedConfig.macAppGroup)
+            ?? URL.applicationSupportDirectory.appendingPathComponent("AmbientyShared")
     }
 
     private static func load(_ key: String) -> Data? { try? Data(contentsOf: folder.appendingPathComponent(key)) }

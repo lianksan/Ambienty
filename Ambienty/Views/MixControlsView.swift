@@ -550,7 +550,14 @@ extension View {
 
     /// Liquid Glass that reacts to touch.
     func glass<S: Shape>(in shape: S) -> some View {
-        glassEffect(.regular.interactive(), in: shape)
+        Group {
+            if #available(iOS 26, macOS 26, *) {
+                self.glassEffect(.regular.interactive(), in: shape)
+            } else {
+                // Before Liquid Glass: a frosted material
+                self.background(.ultraThinMaterial, in: shape)
+            }
+        }
     }
 
     /// List row without insets, background or separator.
