@@ -50,7 +50,7 @@ struct AllSoundsSheet: View {
         guard sound.isAvailable, !store.isDownloading(sound) else { return }
         switch store.connection {
         case .offline:
-            downloadMessage = "\(sound.name) isn't on this device yet. Connect to the internet to download it."
+            downloadMessage = "Need internet connection to download"
         case .metered where !store.skipsPromptToday:
             pendingDownload = sound
         default:
@@ -63,7 +63,9 @@ struct AllSoundsSheet: View {
             if success {
                 withAnimation(.snappy) { soundPlayer.select(sound) }
             } else {
-                downloadMessage = "\(sound.name) couldn't be downloaded. Try again in a moment."
+                downloadMessage = store.connection == .offline
+                    ? "Need internet connection to download"
+                    : "\(sound.name) couldn't be downloaded. Try again in a moment."
             }
         }
     }
@@ -297,12 +299,7 @@ private struct SoundChip: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 4) {
-                if let progress {
-                    ProgressView(value: progress)
-                        .progressViewStyle(.circular)
-                        .controlSize(.small)
-                        .frame(width: 16, height: 16)
-                } else if let icon = sound.icon {
+                if let icon = sound.icon {
                     Image(systemName: icon)
                         .font(.callout)
                 }
@@ -314,7 +311,7 @@ private struct SoundChip: View {
                 }
             }
             .foregroundStyle(isActive ? Color.black : .primary)
-            .opacity(!sound.isAvailable ? 0.7 : (needsDownload ? 0.6 : 1))
+            .opacity(!sound.isAvailable ? 0.7 : (needsDownload ? (progress != nil ? 0.9 : 0.65) : 1))
             .frame(height: 44)
             .padding(.horizontal, 12)
             .background { background }
@@ -334,11 +331,21 @@ private struct SoundChip: View {
     @ViewBuilder
     private var background: some View {
         if !sound.isAvailable || needsDownload {
-            if shape == .capsule {
-                Capsule().strokeBorder(Color.fillQuaternary, lineWidth: 1)
-            } else {
-                RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Color.fillQuaternary, lineWidth: 1)
-            }
+            // Outline; while the file downloads it fills from left to right
+            chipShape
+                .stroke(Color.fillQuaternary, lineWidth: 2)
+                .clipShape(chipShape)
+                .overlay(alignment: .leading) {
+                    if let progress {
+                        GeometryReader { proxy in
+                            Rectangle()
+                                .fill(Color.fillTertiary)
+                                .frame(width: proxy.size.width * min(max(progress, 0), 1))
+                                .animation(.linear(duration: 0.25), value: progress)
+                        }
+                        .clipShape(chipShape)
+                    }
+                }
         } else {
             chipShape.fill(isActive ? Color.white : Color.fillQuaternary)
         }

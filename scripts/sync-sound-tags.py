@@ -5,13 +5,16 @@ Ambienty/Models/SoundFileSizes.swift.
 
 Synchronized folders can't carry ODR tags, so Sounds is excluded from the synchronized group and
 listed explicitly. Re-run this after adding, renaming or removing a sound:
-    python3 scripts/sync-sound-tags.py                # sounds bundled in the app
-    python3 scripts/sync-sound-tags.py --on-demand    # sounds tagged as On-Demand Resources
-For on-demand also set `SoundStore.usesOnDemandResources = true`.
+    python3 scripts/sync-sound-tags.py              # sounds download on demand, except ALWAYS_BUNDLED
+    python3 scripts/sync-sound-tags.py --bundle-all # every sound bundled in the app
+With --bundle-all also set `SoundStore.usesOnDemandResources = false`.
 """
+
+# Sounds the default mixes (PresetStore.starters) play: they must work offline from the first launch
+ALWAYS_BUNDLED = {"waterfall", "birds", "rain", "vinyl"}
 import hashlib, os, re, sys
 
-on_demand = "--on-demand" in sys.argv
+on_demand = "--bundle-all" not in sys.argv
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 proj = os.path.join(root, "Ambienty.xcodeproj/project.pbxproj")
 sounds_dir = os.path.join(root, "Ambienty/Sounds")
@@ -49,7 +52,7 @@ for folder, files in folders.items():
         name, ext = os.path.splitext(f)
         ref, bf = oid("ref" + rel), oid("bf" + rel)
         refs.append(f"\t\t{ref} /* {f} */ = {{isa = PBXFileReference; lastKnownFileType = {EXT[ext]}; path = {f}; sourceTree = \"<group>\"; }};\n")
-        tags = "settings = {ASSET_TAGS = (" + name + ", ); }; " if on_demand else ""
+        tags = "settings = {ASSET_TAGS = (" + name + ", ); }; " if on_demand and name not in ALWAYS_BUNDLED else ""
         build.append(f"\t\t{bf} /* {f} in Resources */ = {{isa = PBXBuildFile; fileRef = {ref} /* {f} */; {tags}}};\n")
         phase.append(f"\t\t\t\t{bf} /* {f} in Resources */,\n")
         exceptions.append(f"\t\t\t\tSounds/{rel},\n")

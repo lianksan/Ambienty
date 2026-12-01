@@ -4,7 +4,7 @@ import QuartzCore
 /// Follows one sound's own loudness from a tap on its channel, on the audio thread, and keeps
 /// the last few seconds of it, so the background can draw the sound's line as its loudness
 /// over time: every blade of a rotor, every wheel knock, every crackle bends it.
-/// Much cheaper than `SpectrumMeter`: no FFT.
+/// Measures one sound; `LoudnessMeter` measures the whole mix.
 final class EnvelopeMeter {
     struct Reading {
         /// 0...1: where the sound is right now between its quietest and loudest lately.

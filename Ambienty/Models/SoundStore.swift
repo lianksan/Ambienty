@@ -6,9 +6,9 @@ import Network
 final class SoundStore: ObservableObject {
     static let shared = SoundStore()
 
-    /// Off: every sound is bundled and always ready. On: sounds download on demand; needs the project
-    /// built with `scripts/sync-sound-tags.py --on-demand`.
-    static let usesOnDemandResources = false
+    /// Off: every sound is bundled and always ready. On: sounds download on demand, except the few
+    /// the default mixes need; the project must be built with `scripts/sync-sound-tags.py`.
+    static let usesOnDemandResources = true
 
     enum Connection { case offline, free, metered }
 
@@ -20,6 +20,8 @@ final class SoundStore: ObservableObject {
 
     #if os(iOS)
     private let lock = NSLock()
+    /// Files that came with the app, as opposed to the On-Demand Resources
+    private let bundled: Set<String>
     /// Holding a request keeps its resources on the device
     private var requests: [String: NSBundleResourceRequest] = [:]
     private let monitor = NWPathMonitor()
@@ -29,6 +31,7 @@ final class SoundStore: ObservableObject {
 
     private init() {
         #if os(iOS)
+        bundled = Set(soundFileSizes.keys.filter { Bundle.main.url(forResource: $0, withExtension: nil) != nil })
         monitor.pathUpdateHandler = { [weak self] path in
             let connection: Connection =
                 path.status != .satisfied ? .offline
@@ -37,7 +40,7 @@ final class SoundStore: ObservableObject {
             DispatchQueue.main.async { self?.connection = connection }
         }
         monitor.start(queue: DispatchQueue(label: "SoundStore.network"))
-        if Self.usesOnDemandResources { for fileName in soundFileSizes.keys { restore(fileName) } }
+        if Self.usesOnDemandResources { for fileName in soundFileSizes.keys where !bundled.contains(fileName) { restore(fileName) } }
         #endif
     }
 
@@ -53,7 +56,7 @@ final class SoundStore: ObservableObject {
     func isReady(_ sound: Sound) -> Bool {
         guard case .file(let fileName) = sound.source else { return sound.isAvailable }
         #if os(iOS)
-        return !Self.usesOnDemandResources || downloaded.contains(fileName)
+        return !Self.usesOnDemandResources || bundled.contains(fileName) || downloaded.contains(fileName)
         #else
         return true
         #endif

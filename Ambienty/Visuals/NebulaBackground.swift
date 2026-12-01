@@ -89,7 +89,7 @@ final class NebulaDriver {
     private var glow: Float = 0.75
     private var voices: [Voice] = []
 
-    func advance(to date: Date, meter: SpectrumMeter, isPaused: Bool,
+    func advance(to date: Date, meter: LoudnessMeter, isPaused: Bool,
                  sounds: [Sound], volumes: [Sound.ID: Float],
                  envelopes: [Sound.ID: EnvelopeMeter]) -> Frame {
         let dt = Float(min(max(date.timeIntervalSince(lastDate ?? date), 0), 1.0 / 15))
@@ -105,7 +105,7 @@ final class NebulaDriver {
         // also "paused" for the player) it keeps drifting slowly, so the screen isn't frozen
         let restingSpeed: Float = sounds.isEmpty ? 0.3 : 0
         let speed = restingSpeed + (1 - restingSpeed) * awake
-        let loudness = min(max(meter.snapshot()?.loudness ?? 0.3, 0), 1)
+        let loudness = min(max(meter.snapshot() ?? 0.3, 0), 1)
         approach(&glow, 0.85 + 0.35 * loudness, rate: 0.8)
         time += dt * speed
 
@@ -195,7 +195,7 @@ final class NebulaDriver {
 /// Every sound in the mix flies through it as a pair of lines in its own colour,
 /// bent by its loudness over the last second.
 struct NebulaBackground: View {
-    let meter: SpectrumMeter
+    let meter: LoudnessMeter
     let isPaused: Bool
     let sounds: [Sound]
     let volumes: [Sound.ID: Float]
@@ -265,7 +265,7 @@ struct NebulaBackground: View {
 /// The nebula with its centre as an animatable value, so the picture glides to a new centre while
 /// the view itself keeps its size.
 struct CenteredNebula: View, Animatable {
-    let meter: SpectrumMeter
+    let meter: LoudnessMeter
     let isPaused: Bool
     let sounds: [Sound]
     let volumes: [Sound.ID: Float]

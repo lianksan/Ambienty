@@ -9,12 +9,14 @@ final class SoundPlayer: ObservableObject {
     @Published private(set) var volumes: [Sound.ID: Float] = [:]
     /// Set while an applied empty mix stands in for one that was playing
     private var resumesWithNextMix = false
+    /// Whether the mix was playing when an interruption (a call, Siri) began
+    private var resumesAfterInterruption = false
     /// Volume range of a sound; new sounds start at 1
     static let maxVolume: Float = 1.5
     /// Current variation of sounds that have stages, 0-based
     @Published private(set) var stages: [Sound.ID: Int] = [:]
     /// Levels of the whole mix, for the background
-    let meter = SpectrumMeter()
+    let meter = LoudnessMeter()
     /// Each playing sound's own level, for the background
     var envelopes: [Sound.ID: EnvelopeMeter] { channels.mapValues(\.envelope) }
 
@@ -311,9 +313,22 @@ final class SoundPlayer: ObservableObject {
             guard let self,
                   let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
                   let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
-            if type == .began {
+            switch type {
+            case .began:
+                self.resumesAfterInterruption = !self.isPaused
                 self.isPaused = true
                 self.updateNowPlayingInfo()
+            case .ended:
+                // After a call or Siri the system says whether the app may carry on
+                let options = (note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt)
+                    .map(AVAudioSession.InterruptionOptions.init(rawValue:)) ?? []
+                if self.resumesAfterInterruption, options.contains(.shouldResume) {
+                    try? AVAudioSession.sharedInstance().setActive(true)
+                    self.resume()
+                }
+                self.resumesAfterInterruption = false
+            @unknown default:
+                break
             }
         }
         #endif

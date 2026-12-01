@@ -20,6 +20,11 @@ private func file(_ group: String, _ name: String, _ fileName: String, _ charact
           name: name, icon: icon, source: .file(fileName), character: character, tint: rgb(tint))
 }
 
+/// Ids of sounds that were merged or renamed, so presets saved earlier still find them
+let legacySoundIDs: [String: String] = [
+    "rain.light": "nature.rain", "rain.steady": "nature.rain", "rain.heavy": "nature.rain"
+]
+
 private let frequencies: [Double] = [100, 200, 300, 396, 417, 432, 528, 639, 741, 852]
 private let brainwaves: [(String, Double)] = [("Delta", 2), ("Theta", 6), ("Alpha", 10), ("Beta", 20), ("Gamma", 40)]
 
@@ -69,9 +74,9 @@ private let catalogue: [SoundCategory] = [
             file("things", "Washing machine", "washing-machine.wav", .pulse, 0x7FD1FF, icon: "washer.fill")
         ]),
         SoundGroup(id: "transport", title: "Transport", icon: nil, sounds: [
-            file("transport", "Train", "train.wav", .rhythm, 0xFFD166, icon: "train.side.front.car"),
-            file("transport", "Helicopter", "helicopter.wav", .pulse, 0xA8C256, icon: "fanblades.fill"),
-            file("transport", "Engine", "engine.wav", .steady, 0xF0503C, icon: "engine.combustion.fill")
+            file("transport", "Train", "train.wav", .rhythm, 0xFFD166, icon: "train.side.front.car", id: "urban.train"),
+            file("transport", "Helicopter", "helicopter.wav", .pulse, 0xA8C256, icon: "fanblades.fill", id: "urban.helicopter"),
+            file("transport", "Engine", "engine.wav", .steady, 0xF0503C, icon: "engine.combustion.fill", id: "urban.engine")
         ]),
         SoundGroup(id: "melodies", title: "Melodies", icon: "music.note", isExclusive: true, sounds: (1...5).map { n in
             file("melodies", "Melody \(n)", "melody_\(n).wav", .swell, [0xF2B8FF, 0xFFD166, 0x7CF5C0, 0x9FB4CC, 0xFF9AA2][n - 1])

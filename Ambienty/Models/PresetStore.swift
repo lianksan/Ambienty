@@ -62,10 +62,20 @@ final class PresetStore: ObservableObject {
     init() {
         if let data = UserDefaults.standard.data(forKey: key),
            let saved = try? JSONDecoder().decode([Preset].self, from: data) {
-            all = saved
+            all = saved.map(Self.migrated)
         } else {
             all = Self.starters
         }
+    }
+
+    /// Moves volumes stored under an old sound id to its current one, keeping the louder of two
+    private static func migrated(_ preset: Preset) -> Preset {
+        var preset = preset
+        for (old, new) in legacySoundIDs {
+            guard let volume = preset.volumes.removeValue(forKey: old) else { continue }
+            preset.volumes[new] = max(volume, preset.volumes[new] ?? 0)
+        }
+        return preset
     }
 
     @discardableResult

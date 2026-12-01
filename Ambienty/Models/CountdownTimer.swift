@@ -4,35 +4,43 @@ import Combine
 final class CountdownTimer: ObservableObject {
     @Published private(set) var remaining: Int?
     private var timer: Timer?
+    /// The timer counts down to this moment, so a late or skipped tick can't make it drift
+    private var endDate: Date?
     var onFinish: (() -> Void)?
 
     func start(seconds: Int) {
+        endDate = Date().addingTimeInterval(TimeInterval(seconds))
         remaining = seconds
         timer?.invalidate()
-        timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+        let timer = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
             self?.tick()
         }
+        // The common modes keep it running while a list is scrolled
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
     }
 
     func add(seconds: Int) {
-        if let r = remaining {
-            remaining = r + seconds
-        }
+        guard let end = endDate, remaining != nil else { return }
+        endDate = end.addingTimeInterval(TimeInterval(seconds))
+        tick()
     }
 
     func cancel() {
         timer?.invalidate()
         timer = nil
+        endDate = nil
         remaining = nil
     }
 
     private func tick() {
-        guard let r = remaining else { return }
-        if r <= 1 {
+        guard let end = endDate else { return }
+        let left = Int(end.timeIntervalSinceNow.rounded(.up))
+        if left <= 0 {
             cancel()
             onFinish?()
-        } else {
-            remaining = r - 1
+        } else if left != remaining {
+            remaining = left
         }
     }
 }
