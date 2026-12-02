@@ -67,15 +67,28 @@ final class SoundPlayer: ObservableObject {
         updateNowPlayingInfo()
     }
 
+    #if os(iOS)
+    /// Activating the session can block for a while, so it never runs on the main thread
+    private static func activateSession() {
+        DispatchQueue.global(qos: .userInitiated).async {
+            do {
+                try AVAudioSession.sharedInstance().setActive(true)
+            } catch {
+                print("Failed to activate audio session: \(error)")
+            }
+        }
+    }
+    #endif
+
     init(sounds: [Sound]) {
         self.sounds = sounds
         #if os(iOS)
         do {
             try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
-            try AVAudioSession.sharedInstance().setActive(true)
         } catch {
             print("Failed to set audio session: \(error)")
         }
+        Self.activateSession()
         #endif
         engine.mainMixerNode.installTap(onBus: 0, bufferSize: 1024, format: nil) { [meter] buffer, _ in
             meter.process(buffer)
@@ -323,7 +336,7 @@ final class SoundPlayer: ObservableObject {
                 let options = (note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt)
                     .map(AVAudioSession.InterruptionOptions.init(rawValue:)) ?? []
                 if self.resumesAfterInterruption, options.contains(.shouldResume) {
-                    try? AVAudioSession.sharedInstance().setActive(true)
+                    Self.activateSession()
                     self.resume()
                 }
                 self.resumesAfterInterruption = false

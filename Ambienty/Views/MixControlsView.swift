@@ -56,7 +56,7 @@ struct MixListView: View {
         insertion: .opacity.animation(.easeOut(duration: 0.2).delay(0.15)),
         removal: .opacity.animation(.easeOut(duration: 0.15)))
     /// Blur of a row that sits at the very bottom edge
-    static let maxBottomBlur: CGFloat = 8
+    nonisolated static let maxBottomBlur: CGFloat = 8
 
     /// Scroll that reveals every sound, still sitting on the bottom: the list's end, or as far as
     /// brings the title up to `extendedTop` when there are more sounds than fit on screen

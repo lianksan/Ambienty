@@ -252,7 +252,9 @@ struct ContentView: View {
                     // Content fades towards the bottom edge, but never disappears completely
                     .mask(
                         LinearGradient(stops: [.init(color: .black, location: 0),
-                                               .init(color: .black, location: 1 - bottomFadeHeight / proxy.size.height),
+                                               .init(color: .black, location: proxy.size.height > 0
+                                                     ? min(max(1 - bottomFadeHeight / proxy.size.height, 0), 1)
+                                                     : 1),
                                                .init(color: .black.opacity(0.3), location: 1)],
                                        startPoint: .top, endPoint: .bottom)
                     )

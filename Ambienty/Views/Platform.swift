@@ -30,7 +30,15 @@ extension Color {
 
 extension EnvironmentValues {
     /// Closes the sheet this view is in; set where the system's own dismiss can't be relied on
-    @Entry var closeSheet: (() -> Void)?
+    /// Declared by hand rather than with @Entry: a closure isn't comparable, which @Entry warns about
+    var closeSheet: (() -> Void)? {
+        get { self[CloseSheetKey.self] }
+        set { self[CloseSheetKey.self] = newValue }
+    }
+}
+
+private struct CloseSheetKey: EnvironmentKey {
+    static let defaultValue: (() -> Void)? = nil
 }
 
 extension ToolbarItemPlacement {
