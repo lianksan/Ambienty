@@ -69,7 +69,7 @@ struct MixListView: View {
         List {
             // Empty space above the controls; tapping it enters fullscreen
             Color.clear
-                .frame(height: topSpace)
+                .frame(height: topSpace.isFinite ? max(topSpace, 0) : 0)
                 // Controls glide to their new place as sounds come and go
                 .animation(.easeInOut(duration: 0.4), value: topSpace)
                 .contentShape(Rectangle())
