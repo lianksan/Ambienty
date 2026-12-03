@@ -543,6 +543,7 @@
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "Ambienty/Ambienty-macOS.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				"CURRENT_PROJECT_VERSION[sdk=macosx*]" = 2;
 				DEVELOPMENT_TEAM = VYJFY9P3W4;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
@@ -589,6 +590,7 @@
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "Ambienty/Ambienty-macOS.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				"CURRENT_PROJECT_VERSION[sdk=macosx*]" = 2;
 				DEVELOPMENT_TEAM = VYJFY9P3W4;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
@@ -635,6 +637,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				"CURRENT_PROJECT_VERSION[sdk=macosx*]" = 2;
 				DEVELOPMENT_TEAM = VYJFY9P3W4;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Widgets/Info.plist;
@@ -669,6 +672,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				"CURRENT_PROJECT_VERSION[sdk=macosx*]" = 2;
 				DEVELOPMENT_TEAM = VYJFY9P3W4;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Widgets/Info.plist;
